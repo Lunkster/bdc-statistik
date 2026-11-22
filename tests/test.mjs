@@ -135,8 +135,13 @@ await page.click('.chip[data-serie=""]');
 await page.click('a[data-route="rekord"]'); await page.waitForSelector('.rekordlista');
 if ((await page.locator('.rekordlista').count()) !== 7) fel.push('rekord: antal listor ' + await page.locator('.rekordlista').count());
 await page.evaluate(() => {});
-const nav = await page.locator('.tabs a').allInnerTexts();
+const nav = await page.locator('.tabs a').evaluateAll((as) => as.map((a) => a.querySelector('.etikett')?.textContent ?? a.textContent));
 if (nav.slice(0, 5).join(',') !== 'Tävlingar,Cuper,Seriespel,Spelare,Rekord') fel.push('menyns ordning: ' + nav.join(','));
+// Mobil: ikoner i stället för text, loggan leder till Tävlingar, menyn på en rad
+if ((await page.locator('.tabs .ikon:visible').count()) < 4) fel.push('mobilmenyn: ikonerna syns inte');
+if (await page.locator('.tabs .etikett:visible').count()) fel.push('mobilmenyn: texten ska vara dold');
+if ((await page.locator('.topbar').boundingBox()).height > 60) fel.push('mobilmenyn: får inte plats på en rad');
+await page.screenshot({ path: '/tmp/bdc-meny-mobil.png', clip: { x: 0, y: 0, width: 390, height: 70 } });
 if (!(await page.locator('.rekordlista >> nth=0').innerText()).includes('15 pilar')) fel.push('rekord: bästa leg');
 if ((await page.locator('.rekordlista >> nth=0 >> li:visible').count()) !== 3) fel.push('rekord: ska visa tre');
 await page.click('.rekordlista >> nth=0 >> .fler');

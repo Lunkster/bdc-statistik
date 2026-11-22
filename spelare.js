@@ -1,6 +1,6 @@
 // Spelarsida (kopplad person eller okopplat n01-namn) med grafer och rekord, samt spelarlista
-import { api, apiAlla, esc, fmt, heltal, spelarlank, serieNamn, bildUrl, laddaUppBild, taBortBild } from './lib.js?v=0.11.2';
-import { tidsdiagram } from './diagram.js?v=0.11.2';
+import { api, apiAlla, esc, fmt, heltal, spelarlank, serieNamn, bildUrl, laddaUppBild, taBortBild } from './lib.js?v=0.11.3';
+import { tidsdiagram } from './diagram.js?v=0.11.3';
 
 let vyLage = 'tavling';   // 'tavling' | 'match' – minns mellan spelare
 

@@ -45,6 +45,9 @@ h3 { font-size: 1rem; margin: 0 0 .4rem; color: var(--mint); }
 .tabs a.aktiv { background: var(--rosa); color: #fff; }
 .tabs a:hover { text-decoration: none; color: var(--text); }
 .tabs a.aktiv:hover { color: #fff; }
+/* Ikoner i menyn: bara på mobil (se @media nedan) */
+.tabs .ikon { display: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tabs .ikon .fylld { fill: currentColor; stroke: none; }
 body.utloggad .topbar { display: none; }
 
 main { width: 100%; max-width: 1000px; margin: 0 auto; padding: .8rem 1rem 2rem; flex: 1; }
@@ -226,8 +229,12 @@ details summary { cursor: pointer; color: var(--mint); margin-top: .4rem; }
 .svar { min-height: 1.2em; color: var(--mint); }
 
 @media (max-width: 560px) {
-  .tabs a { padding: .35rem .5rem; font-size: .92rem; }
-  .tabs a.info { width: 1.8rem; height: 1.8rem; }
+  .tabs { align-items: center; gap: .15rem; }
+  .tabs a { padding: .4rem .55rem; font-size: .92rem; display: inline-grid; place-items: center; }
+  .tabs .ikon { display: block; }
+  .tabs .etikett, .tabs a.tavlingsflik, .tabs a[hidden] { display: none; }
+  .tabs a.info { width: 1.35rem; height: 1.35rem; font-size: .78rem; border-width: 1.5px; margin-left: .25rem; }
+  .brand.aktiv .logo { box-shadow: 0 0 0 2px var(--rosa); }
   .topbar { gap: .3rem; }
   h1 { font-size: 1.4rem; }
   .brand span { display: none; }
@@ -306,7 +313,7 @@ body.tv main { max-width: none; }
 .rekordlista ol { margin: .3rem 0 0; padding-left: 1.4rem; }
 .rekordlista li { padding: .25rem 0; border-bottom: 1px solid var(--linje); }
 .rekordlista .varde { color: var(--rosa); }
-@media (max-width: 420px) { .tabs { gap: .1rem; } .tabs a { padding: .3rem .35rem; font-size: .8rem; } .tabs a.info { width: 1.6rem; height: 1.6rem; } }
+@media (max-width: 420px) { .tabs { gap: .1rem; } .tabs a { padding: .35rem .45rem; } }
 
 /* Matchprotokoll som n01 (v0.9.3): statistik med Detaljer + legs uppifrån och ned */
 .matchvy { display: grid; gap: 1rem; }

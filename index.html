@@ -5,27 +5,28 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#14171e">
   <title>BDC Statistik</title>
-  <link rel="icon" href="ikon-192.png?v=0.11.2" type="image/png">
+  <link rel="icon" href="ikon-192.png?v=0.11.3" type="image/png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="BDC">
-  <link rel="stylesheet" href="style.css?v=0.11.2">
+  <link rel="stylesheet" href="style.css?v=0.11.3">
 </head>
 <body>
   <header class="topbar">
-    <a href="#/" class="brand" aria-label="Till tävlingarna">
-      <img src="ikon-192.png?v=0.11.2" alt="" class="logo" aria-hidden="true"><span>BDC Statistik</span>
+    <a href="#/" class="brand" data-route="tavlingar" aria-label="Till tävlingarna">
+      <img src="ikon-192.png?v=0.11.3" alt="" class="logo" aria-hidden="true"><span>BDC Statistik</span>
     </a>
     <nav class="tabs" aria-label="Huvudmeny">
-      <a href="#/" data-route="tavlingar">Tävlingar</a>
-      <a href="#/cuper" data-route="cuper">Cuper</a>
-      <a href="#/serien" data-route="serien" title="Seriespel: distriktsserien, Bonnaserien m.fl.">Seriespel</a>
-      <a href="#/spelare" data-route="spelare">Spelare</a>
-      <a href="#/rekord" data-route="rekord" title="Klubbrekord på 501">Rekord</a>
-      <a href="#/admin" data-route="admin" id="adminlank" hidden>Admin</a>
+      <!-- På mobil visas ikoner i stället för text (önskemål Henrik 2026-11-22); loggan är länken till Tävlingar -->
+      <a href="#/" data-route="tavlingar" class="tavlingsflik"><span class="etikett">Tävlingar</span></a>
+      <a href="#/cuper" data-route="cuper" aria-label="Cuper"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5.5a2.5 2.5 0 0 0 2.6 4M16 6h2.5a2.5 2.5 0 0 1-2.6 4"/><path d="M12 13v3.5M9 20h6M10 16.5h4V20h-4z"/></svg><span class="etikett">Cuper</span></a>
+      <a href="#/serien" data-route="serien" aria-label="Seriespel" title="Seriespel: distriktsserien, Bonnaserien m.fl."><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M3.5 9.7h17M3.5 14.3h17M8.5 5v14"/></svg><span class="etikett">Seriespel</span></a>
+      <a href="#/spelare" data-route="spelare" aria-label="Spelare"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.8 3.6-5.6 7-5.6s6.2 1.8 7 5.6"/></svg><span class="etikett">Spelare</span></a>
+      <a href="#/rekord" data-route="rekord" aria-label="Rekord" title="Klubbrekord på 501"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 3l2.6 6.2M15.5 3l-2.6 6.2"/><circle cx="12" cy="15" r="5"/><path d="M12 12.4l.8 1.7 1.8.2-1.3 1.2.3 1.8-1.6-.9-1.6.9.3-1.8-1.3-1.2 1.8-.2z" class="fylld"/></svg><span class="etikett">Rekord</span></a>
+      <a href="#/admin" data-route="admin" id="adminlank" aria-label="Admin" hidden><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span class="etikett">Admin</span></a>
       <a href="#/nyheter" data-route="nyheter" class="info" title="Nytt i appen" aria-label="Nytt i appen">i</a>
     </nav>
   </header>
@@ -36,10 +37,10 @@
 
   <footer class="foot">
     <button type="button" class="btn installera" id="installera" hidden>Installera som app</button>
-    <span id="version">v0.11.2</span> · Data från <a href="https://n01darts.com/" target="_blank" rel="noopener">n01darts.com</a> · <a href="#/loggaut" id="loggaut" hidden>Logga ut</a>
+    <span id="version">v0.11.3</span> · Data från <a href="https://n01darts.com/" target="_blank" rel="noopener">n01darts.com</a> · <a href="#/loggaut" id="loggaut" hidden>Logga ut</a>
   </footer>
 
-  <script type="module" src="app.js?v=0.11.2"></script>
+  <script type="module" src="app.js?v=0.11.3"></script>
   <script>
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
     let installation = null;
