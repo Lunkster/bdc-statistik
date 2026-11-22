@@ -1,5 +1,15 @@
 [
  {
+  "datum": "2026-11-22",
+  "punkter": [
+   "På spelarsidan (fliken Statistik) finns nu Snitt per månad: staplar med 3-pilssnitt och first 9 för varje månad, räknat på alla legs den månaden. Tryck på Visa siffror för tabellen. Följer valet av spelform (v0.11.5)",
+   "I mobilen visar menyn ikoner i stället för text: pokal för Cuper, tabell för Seriespel, person för Spelare och medalj för Rekord. Tryck på loggan för att komma till Tävlingar (v0.11.3)",
+   "Spelarlistan visar nu alla spelare – de som bara spelat de senaste tävlingarna saknades (v0.11.2)",
+   "Karusellen på startsidan får plats på telefonen utan att rulla i sidled – långa namn kortas och några mindre viktiga kolumner döljs. Den stannar också när du sveper eller trycker på en prick, så att du hinner läsa (v0.11.1, v0.11.4)",
+   "Fliken Serien heter nu Seriespel och har även Bonnaserien, där Bankeryd DC spelar. Välj serie överst – serierna visas var för sig med egen tabell, egna lagmatcher och egna spelare (v0.11.0)"
+  ]
+ },
+ {
   "datum": "2026-11-02",
   "punkter": [
    "Spelarsidan har tre flikar: Statistik (nyckeltal, rekord och utveckling), Tävlingar (distriktsserien överst för de som spelar i serien, sedan klubbens tävlingar) och Matcher. Valet av spelform gäller alla flikar, och länken till en flik går att dela (v0.10.1, v0.10.2)",

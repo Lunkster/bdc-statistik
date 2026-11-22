@@ -1,6 +1,6 @@
 // Spelarsida (kopplad person eller okopplat n01-namn) med grafer och rekord, samt spelarlista
-import { api, apiAlla, esc, fmt, heltal, spelarlank, serieNamn, bildUrl, laddaUppBild, taBortBild } from './lib.js?v=0.11.4';
-import { tidsdiagram } from './diagram.js?v=0.11.4';
+import { api, apiAlla, esc, fmt, heltal, spelarlank, serieNamn, bildUrl, laddaUppBild, taBortBild } from './lib.js?v=0.11.5';
+import { tidsdiagram, manadsstaplar } from './diagram.js?v=0.11.5';
 
 let vyLage = 'tavling';   // 'tavling' | 'match' – minns mellan spelare
 
@@ -135,6 +135,26 @@ function klickSort(e, kol, st) {
 }
 
 const ms = (datum, tid) => (tid ? Date.parse(tid) : Date.parse(`${datum}T12:00:00Z`));
+// Snitt per månad (önskemål 2026-11-22): summa poäng och pilar per månad → 3-pilssnitt och first 9
+function manadHtml(perT) {
+  const g = new Map();
+  for (const r of perT) {
+    const m = (r.t?.datum ?? '').slice(0, 7); if (!m) continue;
+    const x = g.get(m) ?? { p: 0, d: 0, f9p: 0, f9d: 0, n: 0 };
+    x.p += Number(r.poang ?? 0); x.d += Number(r.pilar ?? 0); x.f9p += Number(r.f9_poang ?? 0); x.f9d += Number(r.f9_pilar ?? 0); x.n++;
+    g.set(m, x);
+  }
+  const rader = [...g.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([manad, x]) => ({
+    manad, varden: [x.d ? (3 * x.p) / x.d : null, x.f9d ? (3 * x.f9p) / x.f9d : null],
+    text: `${x.n} ${x.n === 1 ? 'tävling' : 'tävlingar'}, ${x.d.toLocaleString('sv-SE')} pilar`,
+  }));
+  const tabell = `<details class="manadstabell"><summary>Visa siffror</summary><div class="rulla"><table class="tabell">
+    <thead><tr><th>Månad</th><th>Tävlingar</th><th>Snitt</th><th>First 9</th></tr></thead>
+    <tbody>${[...rader].reverse().map((x) => `<tr><td>${x.manad}</td><td>${x.text.split(' ')[0]}</td><td>${fmt(x.varden[0], 2)}</td><td>${fmt(x.varden[1], 2)}</td></tr>`).join('')}</tbody>
+  </table></div></details>`;
+  return manadsstaplar(rader, [{ namn: '3-pilssnitt', klass: 'stapel-a' }, { namn: 'First 9', klass: 'stapel-b' }], { decimaler: 2, etikett: 'Snitt per månad' }) + tabell;
+}
+
 const ttypNamn = (m) => (m.ttype === 'rr' ? 'gruppspel' : m.ttype === 't3' ? 'bronsmatch' : 'slutspel');
 
 // Seriespel på spelarsidan: en rad per liga och division (n01:s siffror, singlar och dubblar). Ligorna slås inte ihop.
@@ -225,6 +245,9 @@ async function rita(app, rubrik, allaTurn, allaMatcher, under, extra = '', huvud
     <h2>Rekord</h2>
     <div class="rekord">${rek.map(([n, x, v, lank, txt]) => `<a class="kort rekordkort" href="${lank(x)}">
       <span class="muted">${n}</span><b>${v(x)}</b><small>${txt(x)}</small></a>`).join('')}</div>
+    <h2>Snitt per månad</h2>
+    <div class="kort graf-manad" id="manadsgraf">${manadHtml(perT)}</div>
+    <p class="muted liten">Totalt snitt för månadens alla legs: alla poäng delat med alla pilar i månadens tävlingar (n01:s siffror), inte ett snitt av tävlingarnas snitt. Följer valet av spelform ovan.</p>
     <h2>Utveckling</h2>
     <div class="filter" role="group" aria-label="Visa per">
       <button type="button" class="chip" data-lage="tavling">Per tävling</button>

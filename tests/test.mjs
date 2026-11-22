@@ -238,6 +238,19 @@ await page.click('#alla-matcher');
 if ((await page.locator('#matchlista tbody tr').count()) !== 21) fel.push('spelarsidan: visa alla matcher');
 if ((await page.locator('#matchlista a.resultat').count()) !== 21) fel.push('spelarsidan: resultaten ska länka till matchen');
 if ((await page.locator('.portratt img').count()) !== 1) fel.push('porträtt saknas på spelarsidan');
+// Snitt per månad (v0.11.5): staplar för 3-pilssnitt och first 9 per månad
+if ((await page.locator('#manadsgraf rect.stapel-a').count()) < 1 || (await page.locator('#manadsgraf rect.stapel-b').count()) < 1) fel.push('spelarsidan: staplar per månad saknas');
+if (!/\d{4}-\d{2}/.test(await page.locator('#manadsgraf rect.stapel-a >> nth=0').innerHTML())) fel.push('spelarsidan: månadsstapel saknar ÅÅÅÅ-MM');
+const stap = await page.evaluate(async () => {
+  const m = await import('./diagram.js?v=0.11.5');
+  return m.manadsstaplar([{ manad: '2025-12', varden: [40.5, 52.25], text: '' }, { manad: '2026-01', varden: [45.75, null], text: '' }],
+    [{ namn: 'A', klass: 'stapel-a' }, { namn: 'B', klass: 'stapel-b' }]);
+});
+if ((stap.match(/<rect/g) ?? []).length !== 3 || !stap.includes('>2025<') || !stap.includes('>2026<') || !stap.includes('>dec<') || !stap.includes('2025-12 · B: 52,25')) fel.push('månadsstaplar: fel innehåll');
+const fore = await page.locator('.spelarflikar .vald').getAttribute('data-flik');
+await page.click('.spelarflikar [data-flik="statistik"]'); await page.waitForTimeout(200);
+await page.locator('#manadsgraf').screenshot({ path: '/tmp/bdc-manadsgraf.png' });
+await page.click(`.spelarflikar [data-flik="${fore}"]`); await page.waitForTimeout(200);
 await page.click('#matchlista [data-sort="snitt"]');
 const msnitt = (await page.locator('#matchlista tbody tr td:nth-child(4)').allInnerTexts()).map((x) => Number(x.replace(',', '.')));
 if (msnitt.some((v, i) => i && v > msnitt[i - 1])) fel.push('matchlistan sorteras inte på snitt: ' + msnitt);

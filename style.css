@@ -131,7 +131,7 @@ main { width: 100%; max-width: 1000px; margin: 0 auto; padding: .8rem 1rem 2rem;
 .rekordkort b { font-size: 1.35rem; color: var(--rosa); }
 .rekordkort small { color: var(--dampad); }
 .grafer { display: grid; gap: .7rem; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); margin-top: .4rem; }
-.graf { padding: .7rem .7rem .5rem; }
+.graf, .graf-manad { padding: .7rem .7rem .5rem; }
 .diagram { position: relative; }
 .diagram svg { width: 100%; height: auto; display: block; overflow: visible; }
 .diagram .grid { stroke: var(--linje); stroke-width: 1; vector-effect: non-scaling-stroke; }
@@ -150,6 +150,15 @@ main { width: 100%; max-width: 1000px; margin: 0 auto; padding: .8rem 1rem 2rem;
 .nyckel { display: inline-block; }
 .prick-nyckel { width: 9px; height: 9px; border-radius: 50%; background: var(--rosa); opacity: .55; }
 .linje-nyckel { width: 16px; height: 3px; border-radius: 2px; background: var(--rosa); margin-left: .6rem; }
+.diagram .stapel { cursor: default; }
+.diagram .stapel-a, .stapel-nyckel.stapel-a { fill: var(--rosa); background: var(--rosa); }
+.diagram .stapel-b, .stapel-nyckel.stapel-b { fill: var(--mint); background: var(--mint); }
+.diagram .stapelvarde { fill: var(--dampad); font-size: 18px; font-variant-numeric: tabular-nums; }
+.diagram .axel.ar { font-size: 18px; }
+.stapel-nyckel { width: 12px; height: 12px; border-radius: 3px; margin-left: .4rem; }
+.stapel-nyckel:first-child { margin-left: 0; }
+.manadstabell { margin-top: .4rem; }
+.manadstabell summary { font-size: .85rem; }
 .diagram .trend.lang { stroke: var(--text); stroke-width: 2; stroke-dasharray: 6 4; opacity: .75; }
 .linje-nyckel.lang { background: repeating-linear-gradient(90deg, var(--text) 0 5px, transparent 5px 8px); opacity: .75; }
 

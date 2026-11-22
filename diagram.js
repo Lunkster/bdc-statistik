@@ -1,6 +1,6 @@
 // Egna SVG-diagram utan bibliotek: punkter över tid + glidande snitt, tooltip vid hover/fokus/tryck.
 // Format enligt SI oberoende av webbläsarens språk.
-import { fmt } from './lib.js?v=0.11.4';
+import { fmt, esc } from './lib.js?v=0.11.5';
 
 const B = 640, H = 300, M = { v: 62, h: 14, o: 18, n: 40 };   // vänster, höger, över, nedre marginal
 
@@ -68,6 +68,47 @@ export function tidsdiagram(punkter, val = {}) {
       ${trendLang ? `<path d="${bana(trendLang)}" class="trend lang"/>` : ''}<path d="${linje}" class="trend"/>${prickar}</svg>
     <div class="tooltip" hidden><b></b><span></span><small></small></div>
     <div class="forklaring"><span class="nyckel prick-nyckel"></span>${val.punktnamn ?? 'per match'}<span class="nyckel linje-nyckel"></span>snitt senaste ${nKort}${trendLang ? `<span class="nyckel linje-nyckel lang"></span>snitt senaste ${nLang}` : ''}${val.lagreArBattre ? ' · lägre är bättre' : ''}</div>
+  </div>`;
+}
+
+const MANAD = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+
+/**
+ * Grupperade staplar per månad (v0.11.5, önskemål 2026-11-22).
+ * rader: [{ manad: 'ÅÅÅÅ-MM', varden: [tal|null, …], text: 'förklaring' }]  (sorterade, äldst först)
+ * serier: [{ namn, klass }]  – klass ger färgen (stapel-a, stapel-b)
+ */
+export function manadsstaplar(rader, serier, val = {}) {
+  const r = rader.filter((x) => x.varden.some((v) => v != null));
+  if (!r.length) return '<p class="muted liten">Inga värden att visa.</p>';
+  const d = val.decimaler ?? 2;
+  const alla = r.flatMap((x) => x.varden).filter((v) => v != null);
+  const yt = steg(Math.min(0, ...alla), Math.max(...alla), 4, d === 0);
+  const y0 = yt[0], y1 = yt.at(-1);
+  const sy = (y) => H - M.n - ((y - y0) / (y1 - y0 || 1)) * (H - M.n - M.o);
+  const grupp = (B - M.v - M.h) / r.length;
+  const bred = Math.min(34, (grupp * 0.8) / serier.length);
+  const visaVarde = grupp >= serier.length * 34;           // siffror ovanför staplarna när det får plats
+  const grid = yt.map((v) => `<line x1="${M.v}" x2="${B - M.h}" y1="${sy(v)}" y2="${sy(v)}" class="grid"/>
+    <text x="${M.v - 10}" y="${sy(v) + 7}" class="axel" text-anchor="end">${fmt(v, Number.isInteger(v) ? 0 : d)}</text>`).join('');
+  const varannan = r.length > 8 ? Math.ceil(r.length / 8) : 1;
+  const staplar = r.map((x, i) => {
+    const mitt = M.v + grupp * (i + 0.5);
+    const [ar, mn] = x.manad.split('-').map(Number);
+    const etikett = i % varannan === 0 ? `<text x="${mitt}" y="${H - 14}" class="axel" text-anchor="middle">${MANAD[mn - 1]}</text>` : '';
+    const arstext = i === 0 || mn === 1 ? `<text x="${mitt}" y="${H + 12}" class="axel ar" text-anchor="middle">${ar}</text>` : '';
+    const st = x.varden.map((v, j) => {
+      if (v == null) return '';
+      const xx = mitt - (bred * serier.length) / 2 + j * bred;
+      const top = sy(v), bas = sy(Math.max(0, y0));
+      return `<rect x="${xx.toFixed(1)}" y="${top.toFixed(1)}" width="${(bred - 3).toFixed(1)}" height="${Math.max(1, bas - top).toFixed(1)}" rx="3" class="stapel ${serier[j].klass}"><title>${x.manad} · ${serier[j].namn}: ${fmt(v, d)}${x.text ? ` (${x.text})` : ''}</title></rect>`
+        + (visaVarde ? `<text x="${(xx + (bred - 3) / 2).toFixed(1)}" y="${(top - 6).toFixed(1)}" class="stapelvarde" text-anchor="middle">${fmt(v, 0)}</text>` : '');
+    }).join('');
+    return st + etikett + arstext;
+  }).join('');
+  return `<div class="diagram staplar">
+    <svg viewBox="0 0 ${B} ${H + 18}" role="img" aria-label="${esc(val.etikett ?? 'Stapeldiagram per månad')}">${grid}${staplar}</svg>
+    <div class="forklaring">${serier.map((s) => `<span class="nyckel stapel-nyckel ${s.klass}"></span>${s.namn}`).join('')}</div>
   </div>`;
 }
 
