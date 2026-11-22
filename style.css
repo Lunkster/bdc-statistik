@@ -288,6 +288,19 @@ a.lagmatch:hover { text-decoration: none; border-color: var(--rosa); }
 .karusell .kartabell tr.kval td, .karusell .kartabell tr.vart td { color: var(--mint); font-weight: 700; }
 .karusell .kartabell tr.vart td { background: color-mix(in srgb, var(--mint) 12%, transparent); }
 .karusell .kartabell td small { color: var(--dampad); }
+/* Stående telefon (v0.11.4): varje bild ska rymmas utan att rulla i sidled. Namnkolumnen tar resten av bredden
+   och kortas med … ; mindre viktiga kolumner (Delt, O, +/−) döljs. */
+@media (max-width: 560px) {
+  .karusell:not(.helskarm) .bild { padding: .6rem .55rem; min-height: 0; }
+  .karusell:not(.helskarm) .kartabell { font-size: .9rem; table-layout: auto; }
+  .karusell:not(.helskarm) .kartabell th, .karusell:not(.helskarm) .kartabell td { padding: .3rem .3rem; }
+  .karusell:not(.helskarm) .kartabell .ej-mobil { display: none; }
+  .karusell:not(.helskarm) .kartabell .namnkol { width: 100%; max-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .karusell:not(.helskarm) .kartabell .namnkol a { display: inline; }
+  .karusell:not(.helskarm) .kartabell .grenkol { white-space: normal; width: 60%; }
+  .karusell:not(.helskarm) .kartabell .grenkol + .namnkol { width: 40%; }
+  .karusell:not(.helskarm) .kartabell .avatar { width: 1.2em; height: 1.2em; }
+}
 .karusell.helskarm .kartabell { font-size: clamp(1rem, 2.6vw, 2.2rem); }
 .karusell.helskarm .kartabell th { font-size: clamp(.75rem, 1.6vw, 1.3rem); }
 .karusell.helskarm .kartabell td, .karusell.helskarm .kartabell th { padding: clamp(.35rem, 1vw, .8rem) clamp(.4rem, 1.2vw, 1rem); }

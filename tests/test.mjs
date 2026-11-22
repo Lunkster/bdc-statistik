@@ -122,6 +122,9 @@ await page.waitForSelector('.karusell .bild');
 if ((await page.locator('.karusell .bild').count()) < 3) fel.push('karusell: för få bilder ' + await page.locator('.karusell .bild').count());
 if ((await page.locator('.karusell .bild tr.vart').count()) !== 2) fel.push('karusell: en serietabell per liga med Bankeryd markerat');
 if ((await page.locator('.karusell .kartabell').count()) < 3) fel.push('karusell: tabeller saknas');
+const breda = await page.evaluate(() => [...document.querySelectorAll('.karusell .bild')].filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.querySelector('h2')?.textContent));
+if (breda.length) fel.push('karusell: får inte plats i stående telefon: ' + breda.join(', '));
+for (let i = 0; i < await page.locator('.karusell .bild').count(); i++) { await page.click(`.karusell .prick >> nth=${i}`); await page.waitForTimeout(500); await page.locator('.karusell').screenshot({ path: `/tmp/bdc-karusell-mobil-${i}.png` }); }
 await page.click('.karusell .prick >> nth=1'); await page.waitForTimeout(600);
 if (!(await page.locator('.karusell .prick >> nth=1').getAttribute('class')).includes('vald')) fel.push('karusell: prickarna byter inte bild');
 await page.click('.karusell .prick >> nth=0'); await page.waitForTimeout(600);

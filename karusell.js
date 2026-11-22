@@ -1,8 +1,8 @@
 // Karusell (v0.9.1, önskemål Henrik 2026-11-01): pågående cupers topplistor, seriespelens tabeller
 // där Bankeryd spelar och klubbrekorden. Byter bild automatiskt; svep eller tryck på prickarna.
 // Visas överst på startsidan och i helskärm på #/karusell (t.ex. på en skärm i klubblokalen).
-import { api, esc, fmt, spelarlank, serieNamn } from './lib.js?v=0.11.3';
-import { hamtaRekord, rekordKort } from './rekord.js?v=0.11.3';
+import { api, esc, fmt, spelarlank, serieNamn } from './lib.js?v=0.11.4';
+import { hamtaRekord, rekordKort } from './rekord.js?v=0.11.4';
 
 let timer = null;
 const idag = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Stockholm' }).format(new Date());
@@ -25,9 +25,9 @@ async function bilder() {
   for (const c of pagaende) {
     const rader = poang.filter((p) => p.tavling_id === c.id).slice(0, 8);
     ut.push(`<div class="bild"><h2><a href="#/cup/${c.id}">${esc(c.namn)}</a></h2>
-      ${rader.length ? `<table class="tabell kartabell"><thead><tr><th>#</th><th>Spelare</th><th title="Deltaganden">Delt</th><th title="Vunna matcher">Vunna</th><th>Poäng</th></tr></thead>
-      <tbody>${rader.map((p, i) => `<tr class="${c.kvalgrans && p.summa >= c.kvalgrans ? 'kval' : ''}"><td>${i + 1}</td><td>${spelarlank(p.visas, p.spelare_id)}</td>
-        <td>${p.deltagande}</td><td>${p.vunna_matcher}</td><td><b>${p.summa}</b></td></tr>`).join('')}</tbody></table>
+      ${rader.length ? `<table class="tabell kartabell"><thead><tr><th>#</th><th class="namnkol">Spelare</th><th title="Deltaganden" class="ej-mobil">Delt</th><th title="Vunna matcher">Vunna</th><th>Poäng</th></tr></thead>
+      <tbody>${rader.map((p, i) => `<tr class="${c.kvalgrans && p.summa >= c.kvalgrans ? 'kval' : ''}"><td>${i + 1}</td><td class="namnkol">${spelarlank(p.visas, p.spelare_id)}</td>
+        <td class="ej-mobil">${p.deltagande}</td><td>${p.vunna_matcher}</td><td><b>${p.summa}</b></td></tr>`).join('')}</tbody></table>
       ${c.kvalgrans ? `<p class="muted liten">Mint = kvalificerad till finalspelet (minst ${c.kvalgrans} poäng)</p>` : ''}` : '<p class="muted">Inga omgångar än.</p>'}</div>`);
   }
   for (const t of tdids) {
@@ -35,15 +35,15 @@ async function bilder() {
     if (!rader.length) continue;
     const liga = ligor.find((l) => l.id === rader[0].tavling_id);
     ut.push(`<div class="bild"><h2><a href="#/serien/${encodeURIComponent(t)}">${esc(serieNamn(liga?.namn ?? 'Seriespel', rader[0].division))}</a></h2>
-      <table class="tabell kartabell"><thead><tr><th>#</th><th>Lag</th><th title="Spelade">S</th><th title="Vunna">V</th><th title="Oavgjorda">O</th><th title="Förlorade">F</th><th title="Vunna minus förlorade delmatcher">+/−</th><th>P</th></tr></thead>
-      <tbody>${rader.map((r) => `<tr class="${r.bankeryd ? 'vart' : ''}"><td>${r.placering}</td><td>${esc(r.lag)}</td><td>${r.spelade}</td><td>${r.vunna}</td><td>${r.oavgjorda}</td><td>${r.forlorade}</td>
-        <td>${r.diff > 0 ? '+' : ''}${r.diff}</td><td><b>${r.poang}</b></td></tr>`).join('')}</tbody></table></div>`);
+      <table class="tabell kartabell"><thead><tr><th>#</th><th class="namnkol">Lag</th><th title="Spelade">S</th><th title="Vunna">V</th><th title="Oavgjorda" class="ej-mobil">O</th><th title="Förlorade">F</th><th title="Vunna minus förlorade delmatcher" class="ej-mobil">+/−</th><th>P</th></tr></thead>
+      <tbody>${rader.map((r) => `<tr class="${r.bankeryd ? 'vart' : ''}"><td>${r.placering}</td><td class="namnkol" title="${esc(r.lag)}">${esc(r.lag)}</td><td>${r.spelade}</td><td>${r.vunna}</td><td class="ej-mobil">${r.oavgjorda}</td><td>${r.forlorade}</td>
+        <td class="ej-mobil">${r.diff > 0 ? '+' : ''}${r.diff}</td><td><b>${r.poang}</b></td></tr>`).join('')}</tbody></table></div>`);
   }
   const kort = rekordKort(R);
   ut.push(`<div class="bild"><h2><a href="#/rekord">Klubbrekord 501</a></h2>
-    <table class="tabell kartabell"><thead><tr><th>Gren</th><th>Innehavare</th><th>Rekord</th></tr></thead>
+    <table class="tabell kartabell"><thead><tr><th class="grenkol">Gren</th><th class="namnkol">Namn</th><th>Rekord</th></tr></thead>
     <tbody>${kort.filter(([, , rader]) => rader.length).map(([titel, , rader, varde]) =>
-      `<tr><td>${titel}</td><td>${spelarlank(rader[0].namn, rader[0].spelare_id)}</td><td>${varde(rader[0])}</td></tr>`).join('')}</tbody></table></div>`);
+      `<tr><td class="grenkol">${titel}</td><td class="namnkol">${spelarlank(rader[0].namn, rader[0].spelare_id)}</td><td>${varde(rader[0])}</td></tr>`).join('')}</tbody></table></div>`);
   return ut;
 }
 
