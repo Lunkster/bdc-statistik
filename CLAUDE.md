@@ -1,7 +1,7 @@
 # Instruktioner för Claude – Bankeryd Dart Clubs statistik
 
-- Läs först Obsidian `Projekt/Dart-klubbdatabas/Dart-klubbdatabas - Projektdokument.md` (tågordning, logg), `Dart-klubbdatabas - Krav.md` och `Dart-klubbdatabas - n01-API.md`.
-- Följ skillen `obsidian-projekt`: logga i projektdokumentet, temporära filer i `~/Dokument/Claude/Dart-klubbdatabas/`, aldrig i Obsidian.
+- Läs först Obsidian `Projekt/Dart-klubbdatabas/Dart-klubbdatabas - Projektdokument.md` (tågordning), `Dart-klubbdatabas - Logg.md` (senaste punkterna), `Dart-klubbdatabas - Krav.md` och `Dart-klubbdatabas - n01-API.md`.
+- Följ skillen `obsidian-projekt`: logga i `Dart-klubbdatabas - Logg.md` (nyaste sist), temporära filer i `~/Dokument/Claude/Dart-klubbdatabas/`, aldrig i Obsidian.
 - Databasen är Supabase-projektet `bdc-statistik` (`xkfjbrkrtetkbjugresq`) i klubbens eget konto (`lundqvist.henrik@proton.me`). Claudes Supabase-koppling måste vara inloggad med det kontot.
 - Källa: n01:s API `https://api.n01darts.com/api/v1`, alla turneringar med "Bankeryd" i titeln, plus seriespelen (ligor i `tavling` med typ `distriktsserie` och `n01_lgid`, tabellerna `ds_*`): GDF:s distriktsserie och Bonnaserien. Varje liga hålls isär via `tavling_id`. Importen körs som Edge Function `hamta`; sedan 2026-10-31 når Claudes molnmiljö API:et för provanrop.
 - Roller i `app_metadata.roll`: `medlem` (läser) och `admin` (läser, kopplar namn, startar hämtning). Importen skriver med service role.

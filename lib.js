@@ -18,7 +18,7 @@ export async function api(path) {
 
 // Supabase lämnar som mest 1 000 rader per anrop (max rows). För listor som kan bli större – all statistik,
 // alla deltagare – hämtas sida för sida tills en kort sida kommer. Sökvägen måste ha en entydig order=,
-// annars kan sidorna överlappa (v0.11.5; spelare saknades i spelarlistan när statistiken passerade 1 000 rader).
+// annars kan sidorna överlappa (v0.11.6; spelare saknades i spelarlistan när statistiken passerade 1 000 rader).
 const SIDA = 1000;
 export async function apiAlla(path) {
   if (!/[?&]order=/.test(path)) throw new Error(`apiAlla behöver order= i ${path}`);
@@ -110,7 +110,7 @@ async function session(required) {
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const fmt = (v, d = 1) => (v === null || v === undefined || v === '' || Number.isNaN(Number(v))) ? '–'
   : Number(v).toLocaleString('sv-SE', { minimumFractionDigits: d, maximumFractionDigits: d });
-// Seriespel (v0.11.5): en liga kan ha flera divisioner. Divisionen visas bara om den inte redan står i liganamnet
+// Seriespel (v0.11.6): en liga kan ha flera divisioner. Divisionen visas bara om den inte redan står i liganamnet
 // (Bonnaserien har en enda division som heter som ligan).
 export const serieNamn = (liga, division) => {
   const l = String(liga ?? '').trim(); const d = String(division ?? '').trim();

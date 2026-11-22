@@ -1,6 +1,6 @@
 // Egna SVG-diagram utan bibliotek: punkter över tid + glidande snitt, tooltip vid hover/fokus/tryck.
 // Format enligt SI oberoende av webbläsarens språk.
-import { fmt, esc } from './lib.js?v=0.11.5';
+import { fmt, esc } from './lib.js?v=0.11.6';
 
 const B = 640, H = 300, M = { v: 62, h: 14, o: 18, n: 40 };   // vänster, höger, över, nedre marginal
 
@@ -71,10 +71,34 @@ export function tidsdiagram(punkter, val = {}) {
   </div>`;
 }
 
+// Y-axel för staplarna (önskemål Henrik 2026-11-22): börjar inte på 0 – variationen mellan lägsta och högsta värde
+// ska ta 50–70 % av axeln, med ungefär 20 % luft ovanför bästa värdet (och under det lägsta).
+export function yAxelStaplar(varden, decimaler = 2) {
+  const min = Math.min(...varden), max = Math.max(...varden);
+  const span = max - min || Math.max(Math.abs(max) * 0.1, 1);       // ett enda värde: visa ±
+  const bas = 10 ** Math.floor(Math.log10(span / 0.6 / 4));
+  let bast = null;
+  for (const k of [0.1, 0.2, 0.25, 0.5, 1, 2, 2.5, 5, 10]) {       // jämna steg, t.ex. 1, 2, 2,5, 5
+    const s = k * bas * 10;
+    if (decimaler === 0 && !Number.isInteger(s)) continue;
+    for (let n = 3; n <= 7; n++) {                                  // antal steg på axeln
+      const forsta = Math.floor((min - n * s) / s) * s;
+      for (let y0 = Math.max(0, forsta); y0 <= min + 1e-9; y0 = +(y0 + s).toFixed(9)) {
+        const y1 = y0 + n * s;
+        if (y1 < max) continue;
+        const andel = span / (y1 - y0), luft = (y1 - max) / (y1 - y0), under = (min - y0) / (y1 - y0);
+        const poang = Math.abs(andel - 0.6) * 2 + Math.abs(luft - 0.2) + Math.abs(under - 0.2) / 2 + (n === 4 ? 0 : 0.02);
+        if (!bast || poang < bast.poang) bast = { poang, y0, s, n };
+      }
+    }
+  }
+  return Array.from({ length: bast.n + 1 }, (_, i) => +(bast.y0 + i * bast.s).toFixed(6));
+}
+
 const MANAD = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
 
 /**
- * Grupperade staplar per månad (v0.11.5, önskemål 2026-11-22).
+ * Grupperade staplar per månad (v0.11.6, önskemål 2026-11-22).
  * rader: [{ manad: 'ÅÅÅÅ-MM', varden: [tal|null, …], text: 'förklaring' }]  (sorterade, äldst först)
  * serier: [{ namn, klass }]  – klass ger färgen (stapel-a, stapel-b)
  */
@@ -83,7 +107,7 @@ export function manadsstaplar(rader, serier, val = {}) {
   if (!r.length) return '<p class="muted liten">Inga värden att visa.</p>';
   const d = val.decimaler ?? 2;
   const alla = r.flatMap((x) => x.varden).filter((v) => v != null);
-  const yt = steg(Math.min(0, ...alla), Math.max(...alla), 4, d === 0);
+  const yt = yAxelStaplar(alla, d);
   const y0 = yt[0], y1 = yt.at(-1);
   const sy = (y) => H - M.n - ((y - y0) / (y1 - y0 || 1)) * (H - M.n - M.o);
   const grupp = (B - M.v - M.h) / r.length;
@@ -100,7 +124,7 @@ export function manadsstaplar(rader, serier, val = {}) {
     const st = x.varden.map((v, j) => {
       if (v == null) return '';
       const xx = mitt - (bred * serier.length) / 2 + j * bred;
-      const top = sy(v), bas = sy(Math.max(0, y0));
+      const top = sy(v), bas = sy(y0);                       // staplarna står på axelns nedre kant
       return `<rect x="${xx.toFixed(1)}" y="${top.toFixed(1)}" width="${(bred - 3).toFixed(1)}" height="${Math.max(1, bas - top).toFixed(1)}" rx="3" class="stapel ${serier[j].klass}"><title>${x.manad} · ${serier[j].namn}: ${fmt(v, d)}${x.text ? ` (${x.text})` : ''}</title></rect>`
         + (visaVarde ? `<text x="${(xx + (bred - 3) / 2).toFixed(1)}" y="${(top - 6).toFixed(1)}" class="stapelvarde" text-anchor="middle">${fmt(v, 0)}</text>` : '');
     }).join('');
