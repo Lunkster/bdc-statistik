@@ -1,8 +1,8 @@
 // Karusell (v0.9.1, önskemål Henrik 2026-11-01): pågående cupers topplistor, seriespelens tabeller
 // där Bankeryd spelar och klubbrekorden. Byter bild automatiskt; svep eller tryck på prickarna.
 // Visas överst på startsidan och i helskärm på #/karusell (t.ex. på en skärm i klubblokalen).
-import { api, esc, fmt, spelarlank, serieNamn } from './lib.js?v=0.11.0';
-import { hamtaRekord, rekordKort } from './rekord.js?v=0.11.0';
+import { api, esc, fmt, spelarlank, serieNamn } from './lib.js?v=0.11.1';
+import { hamtaRekord, rekordKort } from './rekord.js?v=0.11.1';
 
 let timer = null;
 const idag = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Stockholm' }).format(new Date());
@@ -56,11 +56,20 @@ export async function visaKarusell(el, { intervall = 8000, helskarm = false } = 
         ${helskarm ? '<a href="#/" class="liten">Stäng</a>' : '<a href="#/karusell" class="liten" title="Visa i helskärm, t.ex. på en skärm i klubblokalen">⛶ Helskärm</a>'}</div>
     </div>`;
   const spar = el.querySelector('.spar'), prickar = [...el.querySelectorAll('.prick')];
-  let nu = 0, paus = false;
+  let nu = 0, paus = false, stoppad = false, igenTimer = null;
   const visa = (i, mjukt = true) => { nu = (i + ut.length) % ut.length; spar.scrollTo({ left: nu * spar.clientWidth, behavior: mjukt ? 'smooth' : 'auto' }); markera(); };
   const markera = () => prickar.forEach((p, i) => p.classList.toggle('vald', i === nu));
   spar.addEventListener('scroll', () => { const i = Math.round(spar.scrollLeft / Math.max(1, spar.clientWidth)); if (i !== nu) { nu = i; markera(); } }, { passive: true });
-  el.querySelector('.prickar').addEventListener('click', (e) => { const b = e.target.closest('.prick'); if (b) visa(Number(b.dataset.i)); });
+  // Bläddrar man själv (svep, prickarna, mushjul) stannar karusellen, så att man hinner läsa (önskemål Henrik 2026-11-22).
+  // Startsidan: stannar tills sidan laddas om. Helskärm (skärmen i klubblokalen): rullar igen efter en minut.
+  const stanna = () => {
+    stoppad = true;
+    if (helskarm) { clearTimeout(igenTimer); igenTimer = setTimeout(() => { stoppad = false; }, 60000); }
+  };
+  spar.addEventListener('touchstart', stanna, { passive: true });
+  spar.addEventListener('pointerdown', stanna);
+  spar.addEventListener('wheel', (e) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) stanna(); }, { passive: true });
+  el.querySelector('.prickar').addEventListener('click', (e) => { const b = e.target.closest('.prick'); if (b) { stanna(); visa(Number(b.dataset.i)); } });
   // Paus bara när en mus pekar på karusellen på startsidan – i helskärm täcker den hela skärmen
   if (!helskarm) {
     el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') paus = true; });
@@ -72,7 +81,7 @@ export async function visaKarusell(el, { intervall = 8000, helskarm = false } = 
   clearInterval(timer);
   timer = setInterval(() => {
     if (!document.body.contains(el) || !el.querySelector('.spar')) { clearInterval(timer); return; }
-    if (!paus && !document.hidden) visa(nu + 1);
+    if (!paus && !stoppad && !document.hidden) visa(nu + 1);
   }, intervall);
 }
 

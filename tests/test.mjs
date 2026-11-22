@@ -122,6 +122,8 @@ if ((await page.locator('.karusell .kartabell').count()) < 3) fel.push('karusell
 await page.click('.karusell .prick >> nth=1'); await page.waitForTimeout(600);
 if (!(await page.locator('.karusell .prick >> nth=1').getAttribute('class')).includes('vald')) fel.push('karusell: prickarna byter inte bild');
 await page.click('.karusell .prick >> nth=0'); await page.waitForTimeout(600);
+await page.waitForTimeout(9000);   // har man bläddrat själv ska karusellen stå still (intervall 8 s)
+if (!(await page.locator('.karusell .prick >> nth=0').getAttribute('class')).includes('vald')) fel.push('karusell: rullar vidare fast man har bläddrat själv');
 await kontroll('1-turneringar');
 await page.click('.chip[data-serie="Söndagscup"]');
 if ((await page.locator('.tavlingsrad').count()) !== 1) fel.push('filter fungerar inte');

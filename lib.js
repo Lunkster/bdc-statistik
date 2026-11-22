@@ -96,7 +96,7 @@ async function session(required) {
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const fmt = (v, d = 1) => (v === null || v === undefined || v === '' || Number.isNaN(Number(v))) ? '–'
   : Number(v).toLocaleString('sv-SE', { minimumFractionDigits: d, maximumFractionDigits: d });
-// Seriespel (v0.11.0): en liga kan ha flera divisioner. Divisionen visas bara om den inte redan står i liganamnet
+// Seriespel (v0.11.1): en liga kan ha flera divisioner. Divisionen visas bara om den inte redan står i liganamnet
 // (Bonnaserien har en enda division som heter som ligan).
 export const serieNamn = (liga, division) => {
   const l = String(liga ?? '').trim(); const d = String(division ?? '').trim();
