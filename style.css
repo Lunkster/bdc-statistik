@@ -154,7 +154,11 @@ main { width: 100%; max-width: 1000px; margin: 0 auto; padding: .8rem 1rem 2rem;
 .diagram .stapel-a, .stapel-nyckel.stapel-a { fill: var(--rosa); background: var(--rosa); }
 .diagram .stapel-b, .stapel-nyckel.stapel-b { fill: var(--mint); background: var(--mint); }
 .diagram .stapelvarde { fill: var(--dampad); font-size: 18px; font-variant-numeric: tabular-nums; }
-.diagram .axel.ar { font-size: 18px; }
+.diagram .axel.ar { font-size: 16px; }
+.diagram .axel.manad { font-size: 16px; }
+/* Stapeldiagrammet växer inte förbi sin naturliga storlek på dator (texten blev annars onödigt stor) */
+.diagram.staplar { max-width: 640px; }
+.diagram.staplar .axel { font-size: 16px; }
 .stapel-nyckel { width: 12px; height: 12px; border-radius: 3px; margin-left: .4rem; }
 .stapel-nyckel:first-child { margin-left: 0; }
 .manadstabell { margin-top: .4rem; }

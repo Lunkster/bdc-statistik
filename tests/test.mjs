@@ -238,29 +238,33 @@ await page.click('#alla-matcher');
 if ((await page.locator('#matchlista tbody tr').count()) !== 21) fel.push('spelarsidan: visa alla matcher');
 if ((await page.locator('#matchlista a.resultat').count()) !== 21) fel.push('spelarsidan: resultaten ska länka till matchen');
 if ((await page.locator('.portratt img').count()) !== 1) fel.push('porträtt saknas på spelarsidan');
-// Snitt per månad (v0.11.6): staplar för 3-pilssnitt och first 9 per månad
+// Snitt per månad (v0.11.7): staplar för 3-pilssnitt och first 9 per månad
 if ((await page.locator('#manadsgraf rect.stapel-a').count()) < 1 || (await page.locator('#manadsgraf rect.stapel-b').count()) < 1) fel.push('spelarsidan: staplar per månad saknas');
 if (!/\d{4}-\d{2}/.test(await page.locator('#manadsgraf rect.stapel-a >> nth=0').innerHTML())) fel.push('spelarsidan: månadsstapel saknar ÅÅÅÅ-MM');
 const stap = await page.evaluate(async () => {
-  const m = await import('./diagram.js?v=0.11.6');
+  const m = await import('./diagram.js?v=0.11.7');
   return m.manadsstaplar([{ manad: '2025-12', varden: [40.5, 52.25], text: '' }, { manad: '2026-01', varden: [45.75, null], text: '' }],
     [{ namn: 'A', klass: 'stapel-a' }, { namn: 'B', klass: 'stapel-b' }]);
 });
 const axlar = await page.evaluate(async () => {
-  const m = await import('./diagram.js?v=0.11.6');
+  const m = await import('./diagram.js?v=0.11.7');
   return [[40.5, 52.25, 45.75, 38.4], [44.1, 46.3], [30.2, 31, 33.9, 29.5, 35.1, 32.2], [18.5, 25.3, 21]].map((v) => {
     const yt = m.yAxelStaplar(v); return (Math.max(...v) - Math.min(...v)) / (yt.at(-1) - yt[0]);
   });
 });
 await page.evaluate(async () => {   // exempel med flera månader, för skärmbild
-  const m = await import('./diagram.js?v=0.11.6');
+  const m = await import('./diagram.js?v=0.11.7');
   const r = [['2026-01', 41.2, 47.9], ['2026-02', 43.8, 50.1], ['2026-03', 40.1, 46.0], ['2026-04', 45.5, 52.3], ['2026-05', 44.0, 49.2],
-    ['2026-06', 46.8, 54.0], ['2026-08', 42.9, 48.8], ['2026-09', 47.3, 53.6], ['2026-10', 48.1, 55.9], ['2026-11', 46.2, 52.0]];
+    ['2026-06', 46.8, 54.0], ['2026-07', 45.0, 51.0], ['2026-08', 42.9, 48.8], ['2026-09', 47.3, 53.6], ['2026-10', 48.1, 55.9], ['2026-11', 46.2, 52.0], ['2026-12', 47.0, 53.1]];
   const d = document.createElement('div'); d.id = 'exempelgraf'; d.className = 'kort graf-manad';
   d.innerHTML = m.manadsstaplar(r.map(([manad, a, b]) => ({ manad, varden: [a, b], text: '' })), [{ namn: '3-pilssnitt', klass: 'stapel-a' }, { namn: 'First 9', klass: 'stapel-b' }]);
   document.querySelector('#app').prepend(d);
 });
 await page.locator('#exempelgraf').screenshot({ path: '/tmp/bdc-manadsgraf-exempel.png' });
+await page.setViewportSize({ width: 1280, height: 900 }); await page.waitForTimeout(200);
+await page.locator('#exempelgraf').screenshot({ path: '/tmp/bdc-manadsgraf-dator.png' });
+if ((await page.locator('#exempelgraf svg').boundingBox()).width > 642) fel.push('månadsstaplar: för bred på dator');
+await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(200);
 await page.evaluate(() => document.getElementById('exempelgraf').remove());
 if (axlar.some((a) => a < 0.5 || a > 0.7)) fel.push('månadsstaplar: variationen ska ta 50–70 % av y-axeln: ' + axlar.map((a) => Math.round(a * 100)).join(', '));
 if ((stap.match(/<rect/g) ?? []).length !== 3 || !stap.includes('>2025<') || !stap.includes('>2026<') || !stap.includes('>dec<') || !stap.includes('2025-12 · B: 52,25')) fel.push('månadsstaplar: fel innehåll');

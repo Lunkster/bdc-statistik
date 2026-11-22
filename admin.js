@@ -1,6 +1,6 @@
 // Admin: hämtning, koppla namn (allmänt eller per tävling), spelarregister, slå ihop, ändringslogg
-import { api, apiAlla, skriv, rpc, funktion, esc, fmt, datumTid, arAdmin, serieNamn } from './lib.js?v=0.11.6';
-import { visaExport } from './export.js?v=0.11.6';
+import { api, apiAlla, skriv, rpc, funktion, esc, fmt, datumTid, arAdmin, serieNamn } from './lib.js?v=0.11.7';
+import { visaExport } from './export.js?v=0.11.7';
 
 const flikar = [['', 'Översikt'], ['gora', 'Att göra'], ['namn', 'Koppla namn'], ['spelare', 'Spelarregister'], ['cuper', 'Cuper'], ['serien', 'Seriespel'], ['logg', 'Ändringslogg'], ['export', 'Export']];
 const meny = (aktiv) => `<div class="filter" role="navigation" aria-label="Admin">${flikar.map(([k, n]) =>

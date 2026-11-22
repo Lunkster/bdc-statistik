@@ -1,6 +1,6 @@
 // Egna SVG-diagram utan bibliotek: punkter över tid + glidande snitt, tooltip vid hover/fokus/tryck.
 // Format enligt SI oberoende av webbläsarens språk.
-import { fmt, esc } from './lib.js?v=0.11.6';
+import { fmt, esc } from './lib.js?v=0.11.7';
 
 const B = 640, H = 300, M = { v: 62, h: 14, o: 18, n: 40 };   // vänster, höger, över, nedre marginal
 
@@ -98,7 +98,7 @@ export function yAxelStaplar(varden, decimaler = 2) {
 const MANAD = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
 
 /**
- * Grupperade staplar per månad (v0.11.6, önskemål 2026-11-22).
+ * Grupperade staplar per månad (v0.11.7, önskemål 2026-11-22).
  * rader: [{ manad: 'ÅÅÅÅ-MM', varden: [tal|null, …], text: 'förklaring' }]  (sorterade, äldst först)
  * serier: [{ namn, klass }]  – klass ger färgen (stapel-a, stapel-b)
  */
@@ -115,11 +115,10 @@ export function manadsstaplar(rader, serier, val = {}) {
   const visaVarde = grupp >= serier.length * 34;           // siffror ovanför staplarna när det får plats
   const grid = yt.map((v) => `<line x1="${M.v}" x2="${B - M.h}" y1="${sy(v)}" y2="${sy(v)}" class="grid"/>
     <text x="${M.v - 10}" y="${sy(v) + 7}" class="axel" text-anchor="end">${fmt(v, Number.isInteger(v) ? 0 : d)}</text>`).join('');
-  const varannan = r.length > 8 ? Math.ceil(r.length / 8) : 1;
   const staplar = r.map((x, i) => {
     const mitt = M.v + grupp * (i + 0.5);
     const [ar, mn] = x.manad.split('-').map(Number);
-    const etikett = i % varannan === 0 ? `<text x="${mitt}" y="${H - 14}" class="axel" text-anchor="middle">${MANAD[mn - 1]}</text>` : '';
+    const etikett = `<text x="${mitt}" y="${H - 14}" class="axel manad" text-anchor="middle">${MANAD[mn - 1]}</text>`;   // alla månader
     const arstext = i === 0 || mn === 1 ? `<text x="${mitt}" y="${H + 12}" class="axel ar" text-anchor="middle">${ar}</text>` : '';
     const st = x.varden.map((v, j) => {
       if (v == null) return '';

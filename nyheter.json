@@ -2,7 +2,7 @@
  {
   "datum": "2026-11-22",
   "punkter": [
-   "På spelarsidan (fliken Statistik) finns nu Snitt per månad: staplar med 3-pilssnitt och first 9 för varje månad, räknat på alla legs den månaden. Tryck på Visa siffror för tabellen. Skalan anpassas efter dina snitt så att skillnaderna mellan månaderna syns. Följer valet av spelform (v0.11.5, v0.11.6)",
+   "På spelarsidan (fliken Statistik) finns nu Snitt per månad: staplar med 3-pilssnitt och first 9 för varje månad, räknat på alla legs den månaden. Tryck på Visa siffror för tabellen. Skalan anpassas efter dina snitt så att skillnaderna mellan månaderna syns. Alla månader står utskrivna. Följer valet av spelform (v0.11.5, v0.11.6, v0.11.7)",
    "I mobilen visar menyn ikoner i stället för text: pokal för Cuper, tabell för Seriespel, person för Spelare och medalj för Rekord. Tryck på loggan för att komma till Tävlingar (v0.11.3)",
    "Spelarlistan visar nu alla spelare – de som bara spelat de senaste tävlingarna saknades (v0.11.2)",
    "Karusellen på startsidan får plats på telefonen utan att rulla i sidled – långa namn kortas och några mindre viktiga kolumner döljs. Den stannar också när du sveper eller trycker på en prick, så att du hinner läsa (v0.11.1, v0.11.4)",
