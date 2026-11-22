@@ -1,8 +1,8 @@
-// Seriespel (v0.5, flera ligor från v0.11.7): serietabeller för hela divisionerna, lagmatcher och Bankeryds spelare.
+// Seriespel (v0.5, flera ligor från v0.11.8): serietabeller för hela divisionerna, lagmatcher och Bankeryds spelare.
 // Varje liga (distriktsserien, Bonnaserien …) är en egen tavling och visas för sig – inget slås ihop mellan ligorna.
 // Delmatcher (singlar/dubblar) med legs finns bara för Bankeryds lag (beslut Henrik 2026-10-31).
-import { api, esc, fmt, spelarlank, serieNamn } from './lib.js?v=0.11.7';
-import { rakna, statistikHtml, legsHtml, protokollSida, koppla } from './protokoll.js?v=0.11.7';
+import { api, esc, fmt, spelarlank, serieNamn } from './lib.js?v=0.11.8';
+import { rakna, statistikHtml, legsHtml, protokollSida, koppla } from './protokoll.js?v=0.11.8';
 
 const lagNamn = (namn, bankeryd) => (bankeryd ? `<b class="bankeryd">${esc(namn)}</b>` : esc(namn));
 const resultat = (a, b) => (a == null || b == null ? '–' : `${a}–${b}`);

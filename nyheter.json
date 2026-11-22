@@ -1,5 +1,11 @@
 [
  {
+  "datum": "2026-11-23",
+  "punkter": [
+   "Formpil: på spelarsidan och i spelarlistan visar en pil om formen är på väg upp ↑↗, jämn → eller ned ↘↓. Den jämför snittet de senaste 10 matcherna med de 30 innan, i vald spelform. Peka på pilen (eller läs raden under nyckeltalen) för siffrorna. Pilen visas när man spelat minst 20 matcher och spelat de senaste 60 dagarna (v0.11.8)"
+  ]
+ },
+ {
   "datum": "2026-11-22",
   "punkter": [
    "På spelarsidan (fliken Statistik) finns nu Snitt per månad: staplar med 3-pilssnitt och first 9 för varje månad, räknat på alla legs den månaden. Tryck på Visa siffror för tabellen. Skalan anpassas efter dina snitt så att skillnaderna mellan månaderna syns. Alla månader står utskrivna. Följer valet av spelform (v0.11.5, v0.11.6, v0.11.7)",

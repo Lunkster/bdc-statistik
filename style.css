@@ -162,6 +162,15 @@ main { width: 100%; max-width: 1000px; margin: 0 auto; padding: .8rem 1rem 2rem;
 .stapel-nyckel { width: 12px; height: 12px; border-radius: 3px; margin-left: .4rem; }
 .stapel-nyckel:first-child { margin-left: 0; }
 .manadstabell { margin-top: .4rem; }
+/* formpil (v0.11.8) */
+.form { font-weight: 800; white-space: nowrap; cursor: help; }
+.form small { font-weight: 600; font-size: .7em; }
+.form-upp { color: var(--mint); }
+.form-ned { color: #f4b860; }
+.form-jamn, .form-ingen { color: var(--dampad); }
+.nyckeltal b .form { font-size: inherit; }
+.formkol { text-align: center !important; }
+.formrad { margin-top: -.3rem; }
 .manadstabell summary { font-size: .85rem; }
 .diagram .trend.lang { stroke: var(--text); stroke-width: 2; stroke-dasharray: 6 4; opacity: .75; }
 .linje-nyckel.lang { background: repeating-linear-gradient(90deg, var(--text) 0 5px, transparent 5px 8px); opacity: .75; }

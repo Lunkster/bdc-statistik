@@ -1,6 +1,7 @@
 // Spelarsida (kopplad person eller okopplat n01-namn) med grafer och rekord, samt spelarlista
-import { api, apiAlla, esc, fmt, heltal, spelarlank, serieNamn, bildUrl, laddaUppBild, taBortBild } from './lib.js?v=0.11.7';
-import { tidsdiagram, manadsstaplar } from './diagram.js?v=0.11.7';
+import { api, apiAlla, esc, fmt, heltal, spelarlank, serieNamn, bildUrl, laddaUppBild, taBortBild } from './lib.js?v=0.11.8';
+import { tidsdiagram, manadsstaplar } from './diagram.js?v=0.11.8';
+import { formtrend, formPil, formText } from './form.js?v=0.11.8';
 
 let vyLage = 'tavling';   // 'tavling' | 'match' – minns mellan spelare
 
@@ -37,25 +38,27 @@ export async function visaSpelarlista(app) {
   const okopplade = lista.filter((s) => !s.id).length;
   const kol = [
     ['namn', 'Spelare', 1], ['t', 'Tävlingar', -1], ['segrar', 'Segrar', -1], ['vinst', 'Vunna matcher', -1],
-    ['snitt', 'Snitt', -1], ['f9', 'First 9', -1], ['t180', '180', -1],
+    ['snitt', 'Snitt', -1], ['f9', 'First 9', -1], ['t180', '180', -1], ['form', 'Form', -1],
   ];
   const rita = () => {
     const { k, dir } = listSort;
     const sorterad = [...lista].sort((a, b) => {
       if (k === 'namn') return dir * (a.namn ?? '').localeCompare(b.namn ?? '', 'sv');
-      const va = a[k], vb = b[k];
+      const va = k === 'form' ? (a.form && !a.form.saknas ? a.form.diff : null) : a[k];
+      const vb = k === 'form' ? (b.form && !b.form.saknas ? b.form.diff : null) : b[k];
       if (va == null && vb == null) return 0; if (va == null) return 1; if (vb == null) return -1;
       return dir * (va - vb) || b.t - a.t;
     });
     document.getElementById('spelarlista').innerHTML = `<table class="tabell">
       <thead><tr>${kol.map(([n, r], i) => `<th${i ? '' : ' class="fast"'}><button type="button" data-sort="${n}" class="${n === k ? 'sorterad' : ''}">${r}${n === k ? (dir === 1 ? ' ▲' : ' ▼') : ''}</button></th>`).join('')}</tr></thead>
       <tbody>${sorterad.map((s) => `<tr><td class="fast">${spelarlank(s.namn, s.id)}</td><td>${s.t}</td><td>${s.segrar || ''}</td>
-        <td>${s.m ? `${s.mv}–${s.m}` : '–'}</td><td>${fmt(s.snitt, 2)}</td><td>${fmt(s.f9, 2)}</td><td>${s.t180 || ''}</td></tr>`).join('')}</tbody>
+        <td>${s.m ? `${s.mv}–${s.m}` : '–'}</td><td>${fmt(s.snitt, 2)}</td><td>${fmt(s.f9, 2)}</td><td>${s.t180 || ''}</td><td class="formkol">${s.form === undefined ? '<span class="muted">…</span>' : formPil(s.form)}</td></tr>`).join('')}</tbody>
     </table>`;
   };
   app.innerHTML = `
     <h1>Spelare</h1>
     ${formVal()}
+    <p class="muted liten">Form: pil efter snittet de senaste ${10} matcherna jämfört med de 30 innan (minst 10 + 10 matcher, inte vilande i 60 dagar). Peka på pilen för siffrorna.</p>
     <p class="muted">${lista.length - okopplade} spelare i registret${okopplade ? ` och ${okopplade} namn från n01 som inte är kopplade till en person än (kursiva)` : ''}. Tryck på en rubrik för att sortera.</p>
     <div class="rulla" id="spelarlista"></div>`;
   app.querySelector('.spelform').addEventListener('click', (e) => {
@@ -69,6 +72,18 @@ export async function visaSpelarlista(app) {
     rita();
   });
   rita();
+  // Formpilarna kräver alla matcher – hämtas efter att listan visats
+  try {
+    const alla = await apiAlla('v_spelare_match?select=spelare_id,namn,tdid,datum,starttid,poang,pilar&order=mid,sida');
+    const per = new Map();
+    for (const m of alla) {
+      if (spelform !== 'alla' && formAv(start[m.tdid]) !== spelform) continue;
+      const k = m.spelare_id ? `s${m.spelare_id}` : `n${m.namn}`;
+      (per.get(k) ?? per.set(k, []).get(k)).push(m);
+    }
+    for (const s of lista) s.form = formtrend(per.get(s.id ? `s${s.id}` : `n${s.namn}`) ?? []);
+  } catch { for (const s of lista) s.form = null; }
+  if (document.getElementById('spelarlista')) rita();
 }
 
 export async function visaSpelare(app, id, flikArg) {
@@ -222,12 +237,14 @@ async function rita(app, rubrik, allaTurn, allaMatcher, under, extra = '', huvud
   ].filter(([, x]) => x);
 
   const vunnaM = matcher.filter((m) => m.vann).length;
+  const form = formtrend(matcher);
   const nyckel = [
     ['Tävlingar', perT.length],
     ['Segrar', perT.filter((r) => r.placering === 1).length],
     ['Snitt', fmt(d ? (3 * p) / d : null, 2)],
     ['Matcher', `${vunnaM}–${matcher.length}`],
     ['180:or', heltal(summa('t180'))],
+    ['Form', formPil(form, true)],
   ];
 
   app.innerHTML = `
@@ -242,6 +259,7 @@ async function rita(app, rubrik, allaTurn, allaMatcher, under, extra = '', huvud
     </nav>
     <section class="flikpanel" data-panel="statistik"${valdFlik === 'statistik' ? '' : ' hidden'}>
     <div class="nyckeltal">${nyckel.map(([n, v]) => `<div class="kort"><span class="muted">${n}</span><b>${v}</b></div>`).join('')}</div>
+    <p class="muted liten formrad">${esc(formText(form))}</p>
     <h2>Rekord</h2>
     <div class="rekord">${rek.map(([n, x, v, lank, txt]) => `<a class="kort rekordkort" href="${lank(x)}">
       <span class="muted">${n}</span><b>${v(x)}</b><small>${txt(x)}</small></a>`).join('')}</div>

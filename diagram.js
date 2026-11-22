@@ -1,6 +1,6 @@
 // Egna SVG-diagram utan bibliotek: punkter över tid + glidande snitt, tooltip vid hover/fokus/tryck.
 // Format enligt SI oberoende av webbläsarens språk.
-import { fmt, esc } from './lib.js?v=0.11.7';
+import { fmt, esc } from './lib.js?v=0.11.8';
 
 const B = 640, H = 300, M = { v: 62, h: 14, o: 18, n: 40 };   // vänster, höger, över, nedre marginal
 
@@ -98,7 +98,7 @@ export function yAxelStaplar(varden, decimaler = 2) {
 const MANAD = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
 
 /**
- * Grupperade staplar per månad (v0.11.7, önskemål 2026-11-22).
+ * Grupperade staplar per månad (v0.11.8, önskemål 2026-11-22).
  * rader: [{ manad: 'ÅÅÅÅ-MM', varden: [tal|null, …], text: 'förklaring' }]  (sorterade, äldst först)
  * serier: [{ namn, klass }]  – klass ger färgen (stapel-a, stapel-b)
  */
