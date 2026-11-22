@@ -1,6 +1,6 @@
 // Spelarsida (kopplad person eller okopplat n01-namn) med grafer och rekord, samt spelarlista
-import { api, esc, fmt, heltal, spelarlank, bildUrl, laddaUppBild, taBortBild } from './lib.js?v=0.10.2';
-import { tidsdiagram } from './diagram.js?v=0.10.2';
+import { api, esc, fmt, heltal, spelarlank, serieNamn, bildUrl, laddaUppBild, taBortBild } from './lib.js?v=0.11.0';
+import { tidsdiagram } from './diagram.js?v=0.11.0';
 
 let vyLage = 'tavling';   // 'tavling' | 'match' – minns mellan spelare
 
@@ -79,7 +79,10 @@ export async function visaSpelare(app, id, flikArg) {
     api(`v_spelare_match?spelare_id=eq.${id}&select=*`),
     api(`alias?spelare_id=eq.${id}&select=n01_namn,tdid`),
   ]);
-  const ds = await api(`v_ds_spelare?spelare_id=eq.${id}&select=*`).catch(() => []);
+  const [ds, ligor] = await Promise.all([
+    api(`v_ds_spelare?spelare_id=eq.${id}&select=*`).catch(() => []),
+    api('tavling?typ=eq.distriktsserie&select=id,namn&order=fran.desc.nullslast').catch(() => []),
+  ]);
   if (!p) { app.innerHTML = '<p class="fel">Spelaren finns inte.</p>'; return; }
   const namnen = [...new Set(alias.map((a) => a.n01_namn))].join(', ');
   const initialer = p.namn.split(' ').map((d) => d[0]).join('').slice(0, 2).toUpperCase();
@@ -99,7 +102,7 @@ export async function visaSpelare(app, id, flikArg) {
       try { await taBortBild(id); await visaSpelare(app, id, valdFlik); } catch (err) { app.querySelector('#bildsvar').textContent = `Fel: ${err.message}`; }
     });
   };
-  await rita(app, p.namn, turn, matcher, `Heter i n01: ${esc(namnen)}`, dsHtml(ds), huvud, efter);
+  await rita(app, p.namn, turn, matcher, `Heter i n01: ${esc(namnen)}`, dsHtml(ds, ligor), huvud, efter);
 }
 
 export async function visaNamn(app, namn, flikArg) {
@@ -134,13 +137,17 @@ function klickSort(e, kol, st) {
 const ms = (datum, tid) => (tid ? Date.parse(tid) : Date.parse(`${datum}T12:00:00Z`));
 const ttypNamn = (m) => (m.ttype === 'rr' ? 'gruppspel' : m.ttype === 't3' ? 'bronsmatch' : 'slutspel');
 
-// Distriktsserien på spelarsidan: en rad per division (n01:s siffror, singlar och dubblar)
-function dsHtml(rader) {
+// Seriespel på spelarsidan: en rad per liga och division (n01:s siffror, singlar och dubblar). Ligorna slås inte ihop.
+function dsHtml(rader, ligor = []) {
   if (!rader.length) return '';
-  return `<h2>Distriktsserien</h2>
+  const namn = Object.fromEntries(ligor.map((l) => [l.id, l.namn]));
+  const ord = (r) => { const i = ligor.findIndex((l) => l.id === r.tavling_id); return i < 0 ? ligor.length : i; };
+  rader = [...rader].sort((a, b) => ord(a) - ord(b));
+  return `<h2>Seriespel</h2>
     <div class="rulla"><table class="tabell">
-      <thead><tr><th class="fast">Lag</th><th>Singel</th><th>Dubbel</th><th>Legs</th><th>Snitt</th><th>F9</th><th>180</th><th>HO</th><th>BL</th></tr></thead>
-      <tbody>${rader.map((r) => `<tr><td class="fast"><a href="#/serien/${encodeURIComponent(r.tdid)}">${esc(r.lag)} (${esc(r.division)})</a></td>
+      <thead><tr><th class="fast">Lag</th><th>Serie</th><th>Singel</th><th>Dubbel</th><th>Legs</th><th>Snitt</th><th>F9</th><th>180</th><th>HO</th><th>BL</th></tr></thead>
+      <tbody>${rader.map((r) => `<tr><td class="fast"><a href="#/serien/${encodeURIComponent(r.tdid)}">${esc(r.lag)}</a></td>
+        <td class="liten">${esc(serieNamn(namn[r.tavling_id], r.division))}</td>
         <td>${r.singlar_vunna}–${r.singlar}</td><td>${r.dubblar_vunna}–${r.dubblar}</td><td>${r.vunna_legs}–${r.legs}</td>
         <td>${fmt(r.snitt, 2)}</td><td>${fmt(r.snitt_f9, 2)}</td><td>${r.t180 || ''}</td><td>${r.high_out ?? ''}</td><td>${r.basta_leg ?? ''}</td></tr>`).join('')}</tbody>
     </table></div>

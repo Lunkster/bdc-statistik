@@ -1,7 +1,8 @@
-// Distriktsserien (v0.5): serietabeller för hela divisionerna, lagmatcher och Bankeryds spelare.
+// Seriespel (v0.5, flera ligor från v0.11.0): serietabeller för hela divisionerna, lagmatcher och Bankeryds spelare.
+// Varje liga (distriktsserien, Bonnaserien …) är en egen tavling och visas för sig – inget slås ihop mellan ligorna.
 // Delmatcher (singlar/dubblar) med legs finns bara för Bankeryds lag (beslut Henrik 2026-10-31).
-import { api, esc, fmt, spelarlank } from './lib.js?v=0.10.2';
-import { rakna, statistikHtml, legsHtml, protokollSida, koppla } from './protokoll.js?v=0.10.2';
+import { api, esc, fmt, spelarlank, serieNamn } from './lib.js?v=0.11.0';
+import { rakna, statistikHtml, legsHtml, protokollSida, koppla } from './protokoll.js?v=0.11.0';
 
 const lagNamn = (namn, bankeryd) => (bankeryd ? `<b class="bankeryd">${esc(namn)}</b>` : esc(namn));
 const resultat = (a, b) => (a == null || b == null ? '–' : `${a}–${b}`);
@@ -15,13 +16,22 @@ export async function visaSerien(app, tdid) {
     api('ds_division?select=tdid,tavling_id,titel,division,status,hamtad&order=division'),
   ]);
   if (!divisioner.length) {
-    app.innerHTML = `<h1>Distriktsserien</h1><p class="muted">Ingen data hämtad än. Den hämtas automatiskt torsdag och söndag kl. 23:00.</p>`;
+    app.innerHTML = `<h1>Seriespel</h1><p class="muted">Ingen data hämtad än. Den hämtas automatiskt torsdag och söndag kl. 23:00.</p>`;
     return;
   }
   const lag = await api('ds_lag?bankeryd=eq.true&select=tdid,tpid,namn');
   const medBankeryd = new Set(lag.map((l) => l.tdid));
-  const vald = divisioner.find((d) => d.tdid === tdid) ?? divisioner.find((d) => medBankeryd.has(d.tdid)) ?? divisioner[0];
+  // Ligor med hämtad data, i ordningen nyast först; förvalt är den första ligan där Bankeryd spelar
+  const ligaOrdning = (d) => { const i = ligor.findIndex((l) => l.id === d.tavling_id); return i < 0 ? ligor.length : i; };
+  const sorterade = [...divisioner].sort((a, b) => ligaOrdning(a) - ligaOrdning(b));
+  const vald = divisioner.find((d) => d.tdid === tdid) ?? sorterade.find((d) => medBankeryd.has(d.tdid)) ?? sorterade[0];
   const liga = ligor.find((l) => l.id === vald.tavling_id);
+  const medData = ligor.filter((l) => divisioner.some((d) => d.tavling_id === l.id));
+  // Länk till en liga: dess division med Bankeryd, annars den första
+  const forsta = (l) => (divisioner.find((d) => d.tavling_id === l.id && medBankeryd.has(d.tdid)) ?? divisioner.find((d) => d.tavling_id === l.id)).tdid;
+  const ligaChips = medData.length > 1 ? `<div class="filter" role="navigation" aria-label="Serier">${medData.map((l) =>
+    `<a class="chip${l.id === vald.tavling_id ? ' vald' : ''}" href="#/serien/${encodeURIComponent(forsta(l))}">${esc(l.namn)}</a>`).join('')}</div>` : '';
+  const egna = divisioner.filter((d) => d.tavling_id === vald.tavling_id);
   const q = encodeURIComponent(vald.tdid);
   const [tabell, lagmatcher, sp] = await Promise.all([
     api(`v_ds_tabell?tdid=eq.${q}&select=*&order=placering`),
@@ -29,7 +39,7 @@ export async function visaSerien(app, tdid) {
     api(`v_ds_spelare?tdid=eq.${q}&select=*`),
   ]);
   const vartLag = lag.filter((l) => l.tdid === vald.tdid).map((l) => l.namn).join(' och ');
-  const chips = divisioner.filter((d) => d.tavling_id === vald.tavling_id).map((d) => `<a class="chip${d.tdid === vald.tdid ? ' vald' : ''}" href="#/serien/${encodeURIComponent(d.tdid)}">${esc(d.division)}${medBankeryd.has(d.tdid) ? ' ★' : ''}</a>`).join('');
+  const chips = egna.length < 2 ? '' : egna.map((d) => `<a class="chip${d.tdid === vald.tdid ? ' vald' : ''}" href="#/serien/${encodeURIComponent(d.tdid)}">${esc(d.division)}${medBankeryd.has(d.tdid) ? ' ★' : ''}</a>`).join('');
 
   const kol = [
     ['namn', 'Spelare', 'Spelare', (r) => (r.spelare_id ? spelarlank(r.namn, r.spelare_id) : esc(r.namn))],
@@ -57,10 +67,12 @@ export async function visaSerien(app, tdid) {
   };
 
   app.innerHTML = `
-    <h1>Distriktsserien</h1>
-    <p class="muted">${esc(liga?.namn ?? '')}${vartLag ? ` · ${esc(vartLag)} spelar i ${esc(vald.division)}` : ''}. ★ = division med Bankeryd. Hämtas automatiskt torsdag och söndag kl. 23:00.</p>
-    <div class="filter" role="navigation" aria-label="Divisioner">${chips}</div>
-    <h2>Serietabell ${esc(vald.division)}</h2>
+    <h1>Seriespel</h1>
+    ${ligaChips}
+    <h2 class="liganamn">${esc(liga?.namn ?? vald.titel ?? '')}</h2>
+    <p class="muted">${vartLag ? `${esc(vartLag)} spelar${egna.length > 1 ? ` i ${esc(vald.division)}` : ''}. ` : ''}${egna.length > 1 ? '★ = division med Bankeryd. ' : ''}Hämtas automatiskt torsdag och söndag kl. 23:00.</p>
+    ${chips ? `<div class="filter" role="navigation" aria-label="Divisioner">${chips}</div>` : ''}
+    <h2>Serietabell${egna.length > 1 ? ` ${esc(vald.division)}` : ''}</h2>
     <div class="rulla"><table class="tabell serietabell">
       <thead><tr><th>#</th><th class="fast">Lag</th><th title="Spelade lagmatcher">S</th><th title="Vunna">V</th><th title="Oavgjorda">O</th><th title="Förlorade">F</th><th title="Vunna minus förlorade delmatcher">+/−</th><th title="Poäng">P</th></tr></thead>
       <tbody>${tabell.map((r) => `<tr class="${r.bankeryd ? 'vart' : ''}"><td>${r.placering}</td><td class="fast">${lagNamn(r.lag, r.bankeryd)}</td>
@@ -97,10 +109,12 @@ export async function visaLagmatch(app, tdid, nyckel) {
     api(`v_ds_match?tdid=eq.${encodeURIComponent(tdid)}&nyckel=eq.${encodeURIComponent(nyckel)}&select=*&order=nr`),
   ]);
   if (!m) { app.innerHTML = '<p class="fel">Lagmatchen finns inte.</p>'; return; }
+  const [liga] = await api(`tavling?id=eq.${m.tavling_id}&select=namn`).catch(() => []);
+  const serie = serieNamn(liga?.namn, m.division);
   app.innerHTML = `
-    <p><a href="#/serien/${encodeURIComponent(tdid)}" class="tillbaka">← ${esc(m.division)}</a></p>
+    <p><a href="#/serien/${encodeURIComponent(tdid)}" class="tillbaka">← ${esc(serie)}</a></p>
     <h1>Lagmatch</h1>
-    <p class="muted">${esc(m.datum ?? '')} · ${esc(m.division)}</p>
+    <p class="muted">${esc(m.datum ?? '')} · ${esc(serie)}</p>
     <div class="kort matchhuvud">
       <span class="${m.vunna_a > m.vunna_b ? 'vinst' : ''}">${lagNamn(m.namn_a, m.bankeryd_a)}</span>
       <b class="resultat stor">${resultat(m.vunna_a, m.vunna_b)}</b>
@@ -126,12 +140,13 @@ export async function visaDsMatch(app, mid) {
     api(`ds_kast?mid=eq.${q}&select=leg_nr,sida,runda,poang,kvar,pilar,utgang&order=leg_nr,runda,sida`),
   ]);
   if (!d) { app.innerHTML = '<p class="fel">Matchen finns inte.</p>'; return; }
-  const [lm] = await api(`v_ds_lagmatch?tdid=eq.${encodeURIComponent(d.tdid)}&nyckel=eq.${encodeURIComponent(d.nyckel)}&select=division,datum,namn_a,namn_b`);
+  const [lm] = await api(`v_ds_lagmatch?tdid=eq.${encodeURIComponent(d.tdid)}&nyckel=eq.${encodeURIComponent(d.nyckel)}&select=tavling_id,division,datum,namn_a,namn_b`);
+  const [liga] = lm ? await api(`tavling?id=eq.${lm.tavling_id}&select=namn`).catch(() => []) : [];
   const sidaNamn = (s) => (s === 0 ? (d.spelare_a ?? []).map((p) => p.namn).join(' & ') || d.namn_a : (d.spelare_b ?? []).map((p) => p.namn).join(' & ') || d.namn_b);
   app.innerHTML = `
     <p><a href="#/lagmatch/${encodeURIComponent(d.tdid)}/${encodeURIComponent(d.nyckel)}" class="tillbaka">← ${esc(lm?.namn_a ?? '')} – ${esc(lm?.namn_b ?? '')}</a></p>
     <h1>${esc((d.delmatch ?? 'Match').replace(/\s*\(.*$/, ''))}</h1>
-    <p class="muted">${esc(lm?.datum ?? '')} · ${esc(lm?.division ?? '')} · ${lagNamn(d.namn_a, d.bankeryd_a)} mot ${lagNamn(d.namn_b, d.bankeryd_b)}${d.klar ? '' : ' · <span class="etikett">pågår</span>'}</p>
+    <p class="muted">${esc(lm?.datum ?? '')} · ${esc(serieNamn(liga?.namn, lm?.division))} · ${lagNamn(d.namn_a, d.bankeryd_a)} mot ${lagNamn(d.namn_b, d.bankeryd_b)}${d.klar ? '' : ' · <span class="etikett">pågår</span>'}</p>
     <div class="kort matchhuvud">
       <span class="${d.legs_a > d.legs_b ? 'vinst' : ''}">${spelarna(d.spelare_a) || esc(d.namn_a)}</span>
       <b class="resultat stor">${d.legs_a}–${d.legs_b ?? 0}</b>

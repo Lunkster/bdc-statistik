@@ -1,17 +1,18 @@
-// Karusell (v0.9.1, önskemål Henrik 2026-11-01): pågående cupers topplistor, distriktsseriens tabeller
+// Karusell (v0.9.1, önskemål Henrik 2026-11-01): pågående cupers topplistor, seriespelens tabeller
 // där Bankeryd spelar och klubbrekorden. Byter bild automatiskt; svep eller tryck på prickarna.
 // Visas överst på startsidan och i helskärm på #/karusell (t.ex. på en skärm i klubblokalen).
-import { api, esc, fmt, spelarlank } from './lib.js?v=0.10.2';
-import { hamtaRekord, rekordKort } from './rekord.js?v=0.10.2';
+import { api, esc, fmt, spelarlank, serieNamn } from './lib.js?v=0.11.0';
+import { hamtaRekord, rekordKort } from './rekord.js?v=0.11.0';
 
 let timer = null;
 const idag = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Stockholm' }).format(new Date());
 
 async function bilder() {
   const d = idag();
-  const [cuper, bkLag] = await Promise.all([
+  const [cuper, bkLag, ligor] = await Promise.all([
     api('tavling?typ=eq.klubbcup&aktiv=eq.true&select=id,namn,fran,till,kvalgrans&order=fran.desc'),
     api('ds_lag?bankeryd=eq.true&select=tdid,namn').catch(() => []),
+    api('tavling?typ=eq.distriktsserie&select=id,namn&order=fran.desc.nullslast').catch(() => []),
   ]);
   const pagaende = cuper.filter((c) => (!c.fran || c.fran <= d) && (!c.till || c.till >= d));
   const tdids = [...new Set(bkLag.map((l) => l.tdid))];
@@ -32,7 +33,8 @@ async function bilder() {
   for (const t of tdids) {
     const rader = tabell.filter((r) => r.tdid === t);
     if (!rader.length) continue;
-    ut.push(`<div class="bild"><h2><a href="#/serien/${encodeURIComponent(t)}">Distriktsserien ${esc(rader[0].division)}</a></h2>
+    const liga = ligor.find((l) => l.id === rader[0].tavling_id);
+    ut.push(`<div class="bild"><h2><a href="#/serien/${encodeURIComponent(t)}">${esc(serieNamn(liga?.namn ?? 'Seriespel', rader[0].division))}</a></h2>
       <table class="tabell kartabell"><thead><tr><th>#</th><th>Lag</th><th title="Spelade">S</th><th title="Vunna">V</th><th title="Oavgjorda">O</th><th title="Förlorade">F</th><th title="Vunna minus förlorade delmatcher">+/−</th><th>P</th></tr></thead>
       <tbody>${rader.map((r) => `<tr class="${r.bankeryd ? 'vart' : ''}"><td>${r.placering}</td><td>${esc(r.lag)}</td><td>${r.spelade}</td><td>${r.vunna}</td><td>${r.oavgjorda}</td><td>${r.forlorade}</td>
         <td>${r.diff > 0 ? '+' : ''}${r.diff}</td><td><b>${r.poang}</b></td></tr>`).join('')}</tbody></table></div>`);

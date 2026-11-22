@@ -97,8 +97,8 @@ erDiagram
   }
 ```
 
-## Distriktsserien (v0.5)
-Egna tabeller (`ds_*`), så att klubbens turneringar, spelarlista och cuper inte påverkas. En liga följs via en `tavling` med typ *distriktsserie* och `n01_lgid`.
+## Seriespel: distriktsserien och Bonnaserien (v0.5, flera ligor v0.11.0)
+Egna tabeller (`ds_*`), så att klubbens turneringar, spelarlista och cuper inte påverkas. En liga följs via en `tavling` med typ *distriktsserie* och `n01_lgid` (trots typnamnet gäller det alla n01-ligor). Ligor som följs: GDF Distriktserie 26/27 (`lg_raSv_5956`, migration 16) och Bonnaserien 2026/2027 (`lg_pMBF_4274`, migration 22). Varje division bär `tavling_id`, och appen visar en liga i taget under fliken Seriespel.
 
 ```mermaid
 erDiagram

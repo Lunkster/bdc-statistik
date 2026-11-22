@@ -1,6 +1,6 @@
 // Tävlingslistan: alla tävlingar, nyast först, filter på serie
-import { api, esc } from './lib.js?v=0.10.2';
-import { visaKarusell } from './karusell.js?v=0.10.2';
+import { api, esc } from './lib.js?v=0.11.0';
+import { visaKarusell } from './karusell.js?v=0.11.0';
 
 let valdSerie = '';
 
