@@ -1,6 +1,6 @@
 // Spelarsida (kopplad person eller okopplat n01-namn) med grafer och rekord, samt spelarlista
-import { api, esc, fmt, heltal, spelarlank, serieNamn, bildUrl, laddaUppBild, taBortBild } from './lib.js?v=0.11.1';
-import { tidsdiagram } from './diagram.js?v=0.11.1';
+import { api, apiAlla, esc, fmt, heltal, spelarlank, serieNamn, bildUrl, laddaUppBild, taBortBild } from './lib.js?v=0.11.2';
+import { tidsdiagram } from './diagram.js?v=0.11.2';
 
 let vyLage = 'tavling';   // 'tavling' | 'match' – minns mellan spelare
 
@@ -18,7 +18,7 @@ const FORMTEXT = 'Söndagscuperna spelas i 301 – sedan sommaren med handikapp 
 export async function visaSpelarlista(app) {
   const [spelare, rader] = await Promise.all([
     api('spelare?select=id,namn,visningsnamn&aktiv=eq.true&order=namn'),
-    api('v_turnering_statistik?select=tdid,spelare_id,namn,poang,pilar,placering,t180,f9_poang,f9_pilar,matcher,vunna_matcher'),
+    apiAlla('v_turnering_statistik?select=tdid,spelare_id,namn,poang,pilar,placering,t180,f9_poang,f9_pilar,matcher,vunna_matcher&order=tdid,tpid'),
   ]);
   const start = Object.fromEntries((await api('turnering?select=tdid,startpoang')).map((t) => [t.tdid, t.startpoang]));
   const sum = new Map();

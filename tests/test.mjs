@@ -31,6 +31,7 @@ await page.route('https://xkfjbrkrtetkbjugresq.supabase.co/**', async (route) =>
   // offset/limit som PostgREST (exporten läser i sidor tills en tom sida kommer)
   const svara = (data, status = 200) => {
     if (Array.isArray(data) && sq.get('offset') !== null) data = data.slice(Number(sq.get('offset')), Number(sq.get('offset')) + Number(sq.get('limit') ?? 1e9));
+    if (Array.isArray(data)) data = data.slice(0, 1000);   // som Supabase: högst 1 000 rader per anrop
     return route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(data) });
   };
   if (u.pathname.startsWith('/auth/v1/token')) {
@@ -76,7 +77,9 @@ await page.route('https://xkfjbrkrtetkbjugresq.supabase.co/**', async (route) =>
   if (tabell === 'v_turnering_statistik') {
     if (q.get('spelare_id')) return svara(F.stat.filter((s) => `eq.${s.spelare_id}` === q.get('spelare_id')));
     if (q.get('namn')) return svara(F.stat.filter((s) => `eq.${s.namn}` === q.get('namn')));
-    return svara(F.stat);
+    // 1 000 tomma rader först, så att riktiga spelare bara kommer med om listan hämtas sida för sida
+    if ([...q.keys()].some((k) => !['select', 'order', 'limit', 'offset'].includes(k))) return svara(F.stat);
+    return svara([...Array.from({ length: 1000 }, (_, i) => ({ tdid: 't_fyll', tpid: `f${i}`, namn: null, spelare_id: null })), ...F.stat]);
   }
   if (tabell === 'v_match') return svara(F.match);
   if (tabell === 'v_spelare_match') {
@@ -289,6 +292,7 @@ const snitt = (await page.locator('#spelarlista tbody tr td:nth-child(5)').allIn
 if (snitt.some((v, i) => i && v > snitt[i - 1])) fel.push('sortering på snitt: ' + snitt);
 await page.click('[data-sort="namn"]');
 const namnLista = await page.locator('#spelarlista tbody tr td:first-child').allInnerTexts();
+if (!namnLista.some((n) => n.includes('Ada'))) fel.push('spelarlistan: spelare saknas när statistiken har fler än 1 000 rader');
 if (namnLista.join() !== [...namnLista].sort((a, b) => a.localeCompare(b, 'sv')).join()) fel.push('sortering på namn');
 if ((await page.locator('#spelarlista img.avatar').count()) < 1) fel.push('avatar saknas i spelarlistan');
 await page.click('.spelform [data-form="501"]'); await page.waitForSelector('#spelarlista table');

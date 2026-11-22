@@ -6,6 +6,7 @@
 - Källa: n01:s API `https://api.n01darts.com/api/v1`, alla turneringar med "Bankeryd" i titeln, plus seriespelen (ligor i `tavling` med typ `distriktsserie` och `n01_lgid`, tabellerna `ds_*`): GDF:s distriktsserie och Bonnaserien. Varje liga hålls isär via `tavling_id`. Importen körs som Edge Function `hamta`; sedan 2026-10-31 når Claudes molnmiljö API:et för provanrop.
 - Roller i `app_metadata.roll`: `medlem` (läser) och `admin` (läser, kopplar namn, startar hämtning). Importen skriver med service role.
 - Schemaändringar: ny numrerad fil i `supabase/` + `apply_migration` (namn `bdc_NN_...`). Kör `get_advisors` efteråt. Uppdatera `docs/datamodell.md` och kopian i Obsidian.
+- Supabase ger högst 1 000 rader per anrop: listor som kan växa förbi det (statistik, deltagare, matcher) hämtas med `apiAlla` i `lib.js` och en entydig `order=`.
 - Lagra aldrig härledda värden – lägg logiken i vyerna. Rådata från n01 sparas i `data` (jsonb).
 - Format enligt SI: ÅÅÅÅ-MM-DD, 24 h, decimalkomma, `toLocaleString("sv-SE")`.
 - Inga personuppgifter, exporter eller nycklar (utom publishable key) i repot – testdatan i `tests/` har påhittade namn.

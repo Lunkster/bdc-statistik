@@ -1,6 +1,6 @@
 // Admin: hämtning, koppla namn (allmänt eller per tävling), spelarregister, slå ihop, ändringslogg
-import { api, skriv, rpc, funktion, esc, fmt, datumTid, arAdmin, serieNamn } from './lib.js?v=0.11.1';
-import { visaExport } from './export.js?v=0.11.1';
+import { api, apiAlla, skriv, rpc, funktion, esc, fmt, datumTid, arAdmin, serieNamn } from './lib.js?v=0.11.2';
+import { visaExport } from './export.js?v=0.11.2';
 
 const flikar = [['', 'Översikt'], ['gora', 'Att göra'], ['namn', 'Koppla namn'], ['spelare', 'Spelarregister'], ['cuper', 'Cuper'], ['serien', 'Seriespel'], ['logg', 'Ändringslogg'], ['export', 'Export']];
 const meny = (aktiv) => `<div class="filter" role="navigation" aria-label="Admin">${flikar.map(([k, n]) =>
@@ -29,7 +29,7 @@ export async function visaAdmin(app, del, arg) {
 async function visaOversikt(app) {
   const [logg, delt, oppnaUppg] = await Promise.all([
     api('hamtning?select=*&order=id.desc&limit=10'),
-    api('v_deltagare?select=spelare_id'),
+    apiAlla('v_deltagare?select=spelare_id&order=tdid,tpid'),
     api('uppgift?select=id&status=eq.öppen'),
   ]);
   const kopplade = delt.filter((d) => d.spelare_id).length;
@@ -63,7 +63,7 @@ async function visaOversikt(app) {
 // ---------- alla n01-namn ----------
 async function visaNamnlista(app) {
   const [delt, spelare, alias] = await Promise.all([
-    api('v_deltagare?select=namn,spelare_id,tdid'),
+    apiAlla('v_deltagare?select=namn,spelare_id,tdid&order=tdid,tpid'),
     api('spelare?select=id,namn,visningsnamn'),
     api('alias?select=n01_namn,tdid'),
   ]);
@@ -377,7 +377,7 @@ const goraFilter = { ansvar: '', visaKlara: false };
 async function visaAttGora(app) {
   const [uppg, delt, turn, iCup, cuper, spelare, alias, hamt] = await Promise.all([
     api('uppgift?select=*&order=ordning,id'),
-    api('v_deltagare?select=namn,spelare_id'),
+    apiAlla('v_deltagare?select=namn,spelare_id&order=tdid,tpid'),
     api('turnering?select=tdid,datum,serie,omgang,titel&order=datum.desc'),
     api('v_tavling_turnering?select=tdid'),
     api('tavling?select=id,namn,kommentar'),
