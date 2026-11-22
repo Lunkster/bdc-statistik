@@ -162,6 +162,19 @@ main { width: 100%; max-width: 1000px; margin: 0 auto; padding: .8rem 1rem 2rem;
 .stapel-nyckel { width: 12px; height: 12px; border-radius: 3px; margin-left: .4rem; }
 .stapel-nyckel:first-child { margin-left: 0; }
 .manadstabell { margin-top: .4rem; }
+/* startsida (v0.11.9) */
+.valkommen { display: flex; gap: 1.1rem; align-items: center; margin: .4rem 0 1.2rem; padding: 1.1rem 1.2rem;
+  border-radius: var(--radie); border: 1px solid var(--linje);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--rosa) 16%, var(--yta)) 0%, var(--yta) 55%, color-mix(in srgb, var(--mint) 12%, var(--yta)) 100%); }
+.valkommen h1 { margin: .1rem 0 .4rem; }
+.valkommen p { margin: .3rem 0; }
+.valkommen-emblem { width: 96px; height: 96px; border-radius: 18px; flex: 0 0 auto; box-shadow: 0 4px 18px rgba(0,0,0,.35); }
+.valkommen-over { color: var(--mint); font-weight: 700; text-transform: uppercase; letter-spacing: .08em; font-size: .78rem; }
+.valkommen-senast a { font-weight: 700; }
+@media (max-width: 560px) {
+  .valkommen { flex-direction: column; align-items: flex-start; gap: .6rem; padding: .9rem; }
+  .valkommen-emblem { width: 64px; height: 64px; border-radius: 14px; }
+}
 /* formpil (v0.11.8) */
 .form { font-weight: 800; white-space: nowrap; cursor: help; }
 .form small { font-weight: 600; font-size: .7em; }
@@ -254,7 +267,7 @@ details summary { cursor: pointer; color: var(--mint); margin-top: .4rem; }
   .tabs { align-items: center; gap: .15rem; }
   .tabs a { padding: .4rem .55rem; font-size: .92rem; display: inline-grid; place-items: center; }
   .tabs .ikon { display: block; }
-  .tabs .etikett, .tabs a.tavlingsflik, .tabs a[hidden] { display: none; }
+  .tabs .etikett, .tabs a[hidden] { display: none; }
   .tabs a.info { width: 1.35rem; height: 1.35rem; font-size: .78rem; border-width: 1.5px; margin-left: .25rem; }
   .brand.aktiv .logo { box-shadow: 0 0 0 2px var(--rosa); }
   .topbar { gap: .3rem; }

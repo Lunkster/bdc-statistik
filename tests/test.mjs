@@ -117,8 +117,13 @@ await page.fill('input[name=kod]', 'fel'); await page.click('button.btn');
 await page.waitForSelector('.fel:text("Fel kod.")');
 // 2. Medlem
 await page.fill('input[name=kod]', 'rattkod'); await page.click('button.btn');
-await page.waitForSelector('.tavlingsrad');
+await page.waitForSelector('.valkommen');
 if (await page.locator('#adminlank').isVisible()) fel.push('medlem ser adminlänken');
+// Startsidan (v0.11.10): välkomsttext, senaste tävling, karusellen – ingen tävlingslista
+if (!(await page.locator('.valkommen h1').textContent()).includes('Välkommen')) fel.push('startsidan: välkomsttext saknas');
+if ((await page.locator('.valkommen-senast a').count()) !== 1) fel.push('startsidan: länk till senaste tävlingen saknas');
+if (await page.locator('.tavlingsrad').count()) fel.push('startsidan: ska inte visa tävlingslistan');
+if (!(await page.locator('.brand').getAttribute('class')).includes('aktiv')) fel.push('startsidan: loggan ska vara markerad');
 await page.waitForSelector('.karusell .bild');
 if ((await page.locator('.karusell .bild').count()) < 3) fel.push('karusell: för få bilder ' + await page.locator('.karusell .bild').count());
 if ((await page.locator('.karusell .bild tr.vart').count()) !== 2) fel.push('karusell: en serietabell per liga med Bankeryd markerat');
@@ -131,6 +136,13 @@ if (!(await page.locator('.karusell .prick >> nth=1').getAttribute('class')).inc
 await page.click('.karusell .prick >> nth=0'); await page.waitForTimeout(600);
 await page.waitForTimeout(9000);   // har man bläddrat själv ska karusellen stå still (intervall 8 s)
 if (!(await page.locator('.karusell .prick >> nth=0').getAttribute('class')).includes('vald')) fel.push('karusell: rullar vidare fast man har bläddrat själv');
+await kontroll('1-start');
+await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(200); await page.screenshot({ path: '/tmp/bdc-start-mobil.png' });
+await page.setViewportSize({ width: 1280, height: 900 }); await page.waitForTimeout(300); await page.screenshot({ path: '/tmp/bdc-start-dator.png' }); await page.setViewportSize({ width: 390, height: 844 });
+// Tävlingar: listan utan karusell
+await page.click('a[data-route="tavlingar"]'); await page.waitForSelector('.tavlingsrad');
+if (await page.locator('.karusell').count()) fel.push('tävlingar: karusellen ska bara finnas på startsidan');
+if (!(await page.locator('a[data-route="tavlingar"]').getAttribute('class')).includes('aktiv')) fel.push('tävlingar: fliken ska vara markerad');
 await kontroll('1-turneringar');
 await page.click('.chip[data-serie="Söndagscup"]');
 if ((await page.locator('.tavlingsrad').count()) !== 1) fel.push('filter fungerar inte');
@@ -141,8 +153,8 @@ if ((await page.locator('.rekordlista').count()) !== 7) fel.push('rekord: antal 
 await page.evaluate(() => {});
 const nav = await page.locator('.tabs a').evaluateAll((as) => as.map((a) => a.querySelector('.etikett')?.textContent ?? a.textContent));
 if (nav.slice(0, 5).join(',') !== 'Tävlingar,Cuper,Seriespel,Spelare,Rekord') fel.push('menyns ordning: ' + nav.join(','));
-// Mobil: ikoner i stället för text, loggan leder till Tävlingar, menyn på en rad
-if ((await page.locator('.tabs .ikon:visible').count()) < 4) fel.push('mobilmenyn: ikonerna syns inte');
+// Mobil: ikoner i stället för text, loggan leder till startsidan, menyn på en rad
+if ((await page.locator('.tabs .ikon:visible').count()) < 5) fel.push('mobilmenyn: ikonerna syns inte');
 if (await page.locator('.tabs .etikett:visible').count()) fel.push('mobilmenyn: texten ska vara dold');
 if ((await page.locator('.topbar').boundingBox()).height > 60) fel.push('mobilmenyn: får inte plats på en rad');
 await page.screenshot({ path: '/tmp/bdc-meny-mobil.png', clip: { x: 0, y: 0, width: 390, height: 70 } });
@@ -160,8 +172,9 @@ await page.waitForFunction(() => document.querySelector('.karusell .prick.vald')
 if (await page.locator('.topbar').isVisible()) fel.push('karusell: menyn syns i helskärm');
 await kontroll('2c-karusell');
 await page.setViewportSize({ width: 1920, height: 1080 }); await page.waitForTimeout(300); await page.screenshot({ path: '/tmp/bdc-2d-karusell-tv.png' }); await page.setViewportSize({ width: 390, height: 844 });
-await page.click('.karusell a:text("Stäng")'); await page.waitForSelector('.tavlingsrad');
+await page.click('.karusell a:text("Stäng")'); await page.waitForSelector('.valkommen');
 if (!(await page.locator('.topbar').isVisible())) fel.push('karusell: menyn kommer inte tillbaka');
+await page.click('a[data-route="tavlingar"]'); await page.waitForSelector('.tavlingsrad');
 // 3. Tävling: flikarna Resultat, Matcher, Statistik
 await page.click('.tavlingsrad >> nth=0');
 await page.waitForSelector('.tavlingsflikar');
@@ -239,22 +252,22 @@ await page.click('#alla-matcher');
 if ((await page.locator('#matchlista tbody tr').count()) !== 21) fel.push('spelarsidan: visa alla matcher');
 if ((await page.locator('#matchlista a.resultat').count()) !== 21) fel.push('spelarsidan: resultaten ska länka till matchen');
 if ((await page.locator('.portratt img').count()) !== 1) fel.push('porträtt saknas på spelarsidan');
-// Snitt per månad (v0.11.8): staplar för 3-pilssnitt och first 9 per månad
+// Snitt per månad (v0.11.10): staplar för 3-pilssnitt och first 9 per månad
 if ((await page.locator('#manadsgraf rect.stapel-a').count()) < 1 || (await page.locator('#manadsgraf rect.stapel-b').count()) < 1) fel.push('spelarsidan: staplar per månad saknas');
 if (!/\d{4}-\d{2}/.test(await page.locator('#manadsgraf rect.stapel-a >> nth=0').innerHTML())) fel.push('spelarsidan: månadsstapel saknar ÅÅÅÅ-MM');
 const stap = await page.evaluate(async () => {
-  const m = await import('./diagram.js?v=0.11.8');
+  const m = await import('./diagram.js?v=0.11.10');
   return m.manadsstaplar([{ manad: '2025-12', varden: [40.5, 52.25], text: '' }, { manad: '2026-01', varden: [45.75, null], text: '' }],
     [{ namn: 'A', klass: 'stapel-a' }, { namn: 'B', klass: 'stapel-b' }]);
 });
 const axlar = await page.evaluate(async () => {
-  const m = await import('./diagram.js?v=0.11.8');
+  const m = await import('./diagram.js?v=0.11.10');
   return [[40.5, 52.25, 45.75, 38.4], [44.1, 46.3], [30.2, 31, 33.9, 29.5, 35.1, 32.2], [18.5, 25.3, 21]].map((v) => {
     const yt = m.yAxelStaplar(v); return (Math.max(...v) - Math.min(...v)) / (yt.at(-1) - yt[0]);
   });
 });
 await page.evaluate(async () => {   // exempel med flera månader, för skärmbild
-  const m = await import('./diagram.js?v=0.11.8');
+  const m = await import('./diagram.js?v=0.11.10');
   const r = [['2026-01', 41.2, 47.9], ['2026-02', 43.8, 50.1], ['2026-03', 40.1, 46.0], ['2026-04', 45.5, 52.3], ['2026-05', 44.0, 49.2],
     ['2026-06', 46.8, 54.0], ['2026-07', 45.0, 51.0], ['2026-08', 42.9, 48.8], ['2026-09', 47.3, 53.6], ['2026-10', 48.1, 55.9], ['2026-11', 46.2, 52.0], ['2026-12', 47.0, 53.1]];
   const d = document.createElement('div'); d.id = 'exempelgraf'; d.className = 'kort graf-manad';
@@ -270,7 +283,7 @@ await page.evaluate(() => document.getElementById('exempelgraf').remove());
 if (axlar.some((a) => a < 0.5 || a > 0.7)) fel.push('månadsstaplar: variationen ska ta 50–70 % av y-axeln: ' + axlar.map((a) => Math.round(a * 100)).join(', '));
 if ((stap.match(/<rect/g) ?? []).length !== 3 || !stap.includes('>2025<') || !stap.includes('>2026<') || !stap.includes('>dec<') || !stap.includes('2025-12 · B: 52,25')) fel.push('månadsstaplar: fel innehåll');
 const formtest = await page.evaluate(async () => {
-  const f = await import('./form.js?v=0.11.8');
+  const f = await import('./form.js?v=0.11.10');
   const idag = Date.parse('2026-11-23T12:00:00Z');
   const serie = (n, snitt, startdag) => Array.from({ length: n }, (_, i) => ({ datum: new Date(Date.parse(startdag) - i * 864e5).toISOString().slice(0, 10), starttid: null, poang: Math.round(snitt * 15 / 3), pilar: 15 }));
   const med = (nya, gamla) => [...serie(10, nya, '2026-11-20'), ...serie(30, gamla, '2026-10-01')];
@@ -337,7 +350,7 @@ await kontroll('5-spelarlista');
 // 5. Admin
 await page.goto(B + '#/loggaut'); await page.waitForSelector('#login');
 await page.fill('input[name=kod]', 'rattkod'); await page.check('input[name=admin]'); await page.click('button.btn');
-await page.waitForSelector('.tavlingsrad');
+await page.waitForSelector('.valkommen');
 if (!(await page.locator('#adminlank').isVisible())) fel.push('admin ser inte adminlänken');
 await page.goto(B + '#/admin'); await page.waitForSelector('#hamta');
 await page.click('#hamta'); await page.waitForSelector('#hamtsvar:text("Klart")');

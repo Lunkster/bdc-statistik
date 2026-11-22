@@ -1,6 +1,5 @@
 // Tävlingslistan: alla tävlingar, nyast först, filter på serie
-import { api, esc } from './lib.js?v=0.11.8';
-import { visaKarusell } from './karusell.js?v=0.11.8';
+import { api, esc } from './lib.js?v=0.11.10';
 
 let valdSerie = '';
 
@@ -28,7 +27,6 @@ export async function visaTavlingar(app) {
   };
 
   app.innerHTML = `
-    <div id="karusell"></div>
     <h1>Tävlingar</h1>
     <p class="muted">${rader.length} tävlingar sedan ${esc(rader.at(-1)?.datum ?? '')} – hämtas från n01 varje torsdag och söndag kl. 23:00.</p>
     <div class="filter" role="group" aria-label="Serie">
@@ -42,5 +40,4 @@ export async function visaTavlingar(app) {
     valdSerie = b.dataset.serie; markera(); ritaLista();
   });
   markera(); ritaLista();
-  visaKarusell(app.querySelector('#karusell')).catch(() => {});
 }

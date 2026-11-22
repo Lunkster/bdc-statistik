@@ -1,6 +1,6 @@
 // Tävlingssida: samma statistik som n01:s statistiksida, grupper, slutspel och matcherna i tidsordning
-import { api, esc, fmt, heltal, spelarlank, datumTid } from './lib.js?v=0.11.8';
-import { checkoutUppskattad, besokUrN01 } from './utgang.js?v=0.11.8';
+import { api, esc, fmt, heltal, spelarlank, datumTid } from './lib.js?v=0.11.10';
+import { checkoutUppskattad, besokUrN01 } from './utgang.js?v=0.11.10';
 
 const pct = (v) => (v == null ? '–' : `${fmt(v, 1)} %`);
 const OMG = { '-1': 'F', '-2': 'SF', '-3': 'KF', '-4': 'ÅF' };
@@ -112,7 +112,7 @@ export async function visaTavling(app, tdid, flikArg) {
     `<li>${spelarlank(s.namn, s.spelare_id)} <b>${varde(s)}</b></li>`).join('')}</ol></div>` : '';
 
   app.innerHTML = `
-    <p><a href="#/" class="tillbaka">← Tävlingar</a></p>
+    <p><a href="#/tavlingar" class="tillbaka">← Tävlingar</a></p>
     <h1>${esc(t.serie ?? t.titel)}${t.omgang ? ` <span class="muted">omg ${t.omgang}</span>` : ''}</h1>
     <p class="muted">${esc(t.datum ?? '')} · ${t.deltagare} spelare · ${t.matcher} matcher${t.startpoang ? ` · ${t.startpoang}` : ''}
       · <a href="${esc(t.n01_url)}" target="_blank" rel="noopener">Öppna i n01 ↗</a></p>

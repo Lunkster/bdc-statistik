@@ -2,6 +2,7 @@
  {
   "datum": "2026-11-23",
   "punkter": [
+   "Ny startsida: en välkomsttext med senaste tävlingen och vinnaren, och karusellen med cuperna, seriespelen och klubbrekorden. Du kommer dit genom att trycka på loggan. Tävlingar i menyn visar listan med alla tävlingar som förut (i mobilen är det måltavlan) (v0.11.9, v0.11.10)",
    "Formpil: på spelarsidan och i spelarlistan visar en pil om formen är på väg upp ↑↗, jämn → eller ned ↘↓. Den jämför snittet de senaste 10 matcherna med de 30 innan, i vald spelform. Peka på pilen (eller läs raden under nyckeltalen) för siffrorna. Pilen visas när man spelat minst 20 matcher och spelat de senaste 60 dagarna (v0.11.8)"
   ]
  },

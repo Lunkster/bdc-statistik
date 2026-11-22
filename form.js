@@ -1,7 +1,7 @@
-// Formpil (v0.11.8, önskemål Henrik 2026-11-23): de senaste matcherna mot matcherna före dem, för spelaren själv.
+// Formpil (v0.11.10, önskemål Henrik 2026-11-23): de senaste matcherna mot matcherna före dem, för spelaren själv.
 // Snitt = 3 × summa poäng / summa pilar (långa matcher väger mer). Fasta gränser till att börja med –
 // senare kan de anpassas efter spelarens egen spridning. Matcherna ska redan vara filtrerade på spelform.
-import { esc, fmt } from './lib.js?v=0.11.8';
+import { esc, fmt } from './lib.js?v=0.11.10';
 
 export const FORM = { nya: 10, fore: 30, minFore: 10, vilarDagar: 60, liten: 1, stor: 3 };
 const PILAR = { 2: '↑', 1: '↗', 0: '→', '-1': '↘', '-2': '↓' };

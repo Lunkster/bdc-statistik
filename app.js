@@ -1,15 +1,16 @@
 // Router och inloggning
-import { login, logout, isLoggedIn, arAdmin, esc, laddaBilder } from './lib.js?v=0.11.8';
-import { visaTavlingar } from './tavlingar.js?v=0.11.8';
-import { visaTavling } from './tavling.js?v=0.11.8';
-import { visaSpelare, visaNamn, visaSpelarlista } from './spelare.js?v=0.11.8';
-import { visaAdmin } from './admin.js?v=0.11.8';
-import { visaMatch } from './match.js?v=0.11.8';
-import { visaNyheter } from './nyheter.js?v=0.11.8';
-import { visaCuper, visaCup } from './cuper.js?v=0.11.8';
-import { visaSerien, visaLagmatch, visaDsMatch } from './serien.js?v=0.11.8';
-import { visaRekord } from './rekord.js?v=0.11.8';
-import { visaKarusellSida } from './karusell.js?v=0.11.8';
+import { login, logout, isLoggedIn, arAdmin, esc, laddaBilder } from './lib.js?v=0.11.10';
+import { visaTavlingar } from './tavlingar.js?v=0.11.10';
+import { visaStart } from './start.js?v=0.11.10';
+import { visaTavling } from './tavling.js?v=0.11.10';
+import { visaSpelare, visaNamn, visaSpelarlista } from './spelare.js?v=0.11.10';
+import { visaAdmin } from './admin.js?v=0.11.10';
+import { visaMatch } from './match.js?v=0.11.10';
+import { visaNyheter } from './nyheter.js?v=0.11.10';
+import { visaCuper, visaCup } from './cuper.js?v=0.11.10';
+import { visaSerien, visaLagmatch, visaDsMatch } from './serien.js?v=0.11.10';
+import { visaRekord } from './rekord.js?v=0.11.10';
+import { visaKarusellSida } from './karusell.js?v=0.11.10';
 
 const app = document.getElementById('app');
 
@@ -17,7 +18,7 @@ function visaLogin(meddelande = '') {
   document.body.classList.add('utloggad');
   app.innerHTML = `
     <form class="kort login" id="login">
-      <img src="emblem.png?v=0.11.8" alt="Dart Club Bankeryd" class="emblem">
+      <img src="emblem.png?v=0.11.10" alt="Dart Club Bankeryd" class="emblem">
       <h1>Klubbstatistik</h1>
       <label>Klubbkod <input type="password" name="kod" autocomplete="current-password" required></label>
       <label class="rad"><input type="checkbox" name="admin"> Logga in som admin</label>
@@ -37,7 +38,7 @@ async function route() {
   if (!isLoggedIn()) return visaLogin();
   document.body.classList.remove('utloggad', 'tv');
   const [, vy, arg, ...resten] = (location.hash || '#/').split('/');
-  const flik = { tavling: 'tavlingar', turnering: 'tavlingar', match: 'tavlingar', namn: 'spelare', cup: 'cuper', karusell: 'tavlingar', lagmatch: 'serien', dsmatch: 'serien', '': 'tavlingar' }[vy ?? ''] ?? vy;
+  const flik = { tavling: 'tavlingar', turnering: 'tavlingar', match: 'tavlingar', namn: 'spelare', cup: 'cuper', karusell: 'start', lagmatch: 'serien', dsmatch: 'serien', '': 'start' }[vy ?? ''] ?? vy;
   document.querySelectorAll('[data-route]').forEach((a) => a.classList.toggle('aktiv', a.dataset.route === flik));
   document.getElementById('adminlank').hidden = !arAdmin();
   document.getElementById('loggaut').hidden = false;
@@ -61,7 +62,8 @@ async function route() {
     if (vy === 'match') return await visaMatch(app, decodeURIComponent(arg));
     if (vy === 'namn') return await visaNamn(app, decodeURIComponent(arg), resten[0] ?? 'statistik');
     if (vy === 'admin') return await visaAdmin(app, arg, resten.map(decodeURIComponent).join('/'));
-    return await visaTavlingar(app);
+    if (vy === 'tavlingar') return await visaTavlingar(app);
+    return await visaStart(app);
   } catch (e) {
     if (e.status === 401) return visaLogin('Logga in igen.');
     app.innerHTML = `<p class="fel">Något gick fel: ${esc(e.message)}</p>`;
