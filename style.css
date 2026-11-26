@@ -496,8 +496,8 @@ body.tv main { max-width: none; }
 .lv-fall { display: flex; align-items: center; justify-content: space-between; gap: .5rem; width: 100%; background: none; border: 0; padding: 0; color: inherit; font: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; text-align: left; }
 .lv-fall-pil { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 999px; background: var(--yta2); color: var(--mint); font-size: 1.2rem; transition: transform .15s; }
 .lv-fall:hover .lv-fall-pil { background: var(--rosa); color: #fff; }
-.klara-dolda [data-panel="klara"] .lv-kropp { display: none; }
-.klara-dolda .lv-fall-pil { transform: rotate(180deg); }
+.klara-dolda [data-panel="klara"] .lv-kropp, .pagar-dolda [data-panel="pagar"] .lv-kropp { display: none; }
+.klara-dolda [data-fall="klara"] .lv-fall-pil, .pagar-dolda [data-fall="pagar"] .lv-fall-pil { transform: rotate(180deg); }
 .live .gruppmatcher { display: none; }
 .live .grupper, .live .ronder { grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); }
 .live [data-panel="resultat"] h2:first-child { margin-top: 0; }
@@ -514,12 +514,14 @@ body.tv main { max-width: none; }
   body.live main { max-width: none; flex: 1; min-height: 0; display: flex; flex-direction: column; padding: .6rem 1rem .8rem; }
   .live { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   body.live .topbar { display: none; }   /* helskärmsläge direkt; ✕ leder ut */
-  .lv-grid { flex: 1; min-height: 0; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.3fr) minmax(0, .95fr); gap: .9rem; }
-  .klara-dolda .lv-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 3rem; }
-  .klara-dolda [data-panel="klara"] { padding: .5rem 0; align-items: center; }
-  .klara-dolda [data-panel="klara"] h2 { margin: 0; height: 100%; }
-  .klara-dolda .lv-fall { flex-direction: column-reverse; justify-content: flex-end; height: 100%; gap: .8rem; }
-  .klara-dolda .lv-fall-text { writing-mode: vertical-rl; transform: rotate(180deg); }
+  .lv-grid { flex: 1; min-height: 0; grid-template-columns: var(--k1, minmax(0, 1.3fr)) minmax(0, 1.3fr) var(--k3, minmax(0, .95fr)); gap: .9rem; }
+  .live.slut { --k1: minmax(0, 1.05fr); }
+  .live.pagar-dolda { --k1: 3rem; }
+  .live.klara-dolda { --k3: 3rem; }
+  .klara-dolda [data-panel="klara"], .pagar-dolda [data-panel="pagar"] { padding: .5rem 0; align-items: center; }
+  .klara-dolda [data-panel="klara"] h2, .pagar-dolda [data-panel="pagar"] h2 { margin: 0; height: 100%; }
+  .klara-dolda [data-fall="klara"], .pagar-dolda [data-fall="pagar"] { flex-direction: column-reverse; justify-content: flex-end; height: 100%; gap: .8rem; }
+  .klara-dolda [data-fall="klara"] .lv-fall-text, .pagar-dolda [data-fall="pagar"] .lv-fall-text { writing-mode: vertical-rl; transform: rotate(180deg); }
   .lv-panel { display: flex; flex-direction: column; min-height: 0; background: color-mix(in srgb, var(--yta) 45%, var(--bg)); border: 1px solid var(--linje); border-radius: var(--radie); padding: .2rem .7rem .5rem; }
   .lv-kropp { flex: 1; min-height: 0; overflow: auto; }
   .lv-tavlor { grid-template-columns: 1fr; }
@@ -550,3 +552,40 @@ body.tv main { max-width: none; }
 .login-live { width: min(100%, 380px); margin: 1rem auto 0; }
 .login-live:empty { display: none; }
 .lv-namnlos { color: var(--text); }
+
+/* Prispall när livesändningen är slut (v0.12.3) */
+.lv-prispall { display: flex; flex-direction: column; gap: 1.2rem; padding: .4rem 0 0; }
+.lv-segrare { display: flex; align-items: center; gap: .9rem; padding: .8rem 1rem; border-radius: var(--radie);
+  background: linear-gradient(135deg, color-mix(in srgb, #f5c542 22%, var(--yta)), var(--yta)); border: 1px solid color-mix(in srgb, #f5c542 55%, var(--linje)); }
+.lv-pokal { font-size: 2.6rem; line-height: 1; filter: drop-shadow(0 0 .6rem rgba(245, 197, 66, .45)); }
+.lv-segrare-namn { font-size: 1.7rem; font-weight: 900; line-height: 1.1; color: #f5c542; }
+.lv-pall { display: grid; grid-template-columns: 1fr 1.15fr 1fr; align-items: end; gap: .5rem; min-height: 18rem; }
+.lv-plats { display: flex; flex-direction: column; justify-content: flex-end; text-align: center; min-width: 0; }
+.lv-pall-personer { display: flex; flex-direction: column; gap: .35rem; margin-bottom: .5rem; }
+.lv-pall-namn { font-weight: 800; font-size: 1.05rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lv-pall-namn.stor { font-size: 1.35rem; }
+.lv-pall-snitt { font-size: .8rem; }
+.lv-block { position: relative; overflow: hidden; border-radius: 10px 10px 0 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: .1rem; padding-top: .5rem; color: #1b1b1b; }
+.lv-block b { font-size: 2.6rem; line-height: 1; font-weight: 900; opacity: .85; }
+.lv-medalj { font-size: 1.6rem; line-height: 1; }
+.forsta .lv-block { height: 11rem; background: linear-gradient(180deg, #ffe17a, #d9a520); box-shadow: 0 0 1.4rem rgba(245, 197, 66, .35); }
+.andra .lv-block { height: 8rem; background: linear-gradient(180deg, #eef1f5, #a9b0ba); }
+.tredje .lv-block { height: 5.8rem; background: linear-gradient(180deg, #f0b58a, #b5703f); }
+.forsta .lv-block::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, .55) 50%, transparent 65%); transform: translateX(-100%); animation: lv-glans 4s ease-in-out infinite; }
+@keyframes lv-glans { 0%, 55% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .forsta .lv-block::after { animation: none; display: none; } }
+@media (min-width: 1200px) {
+  /* Prispallen fyller vänsterspaltens höjd på datorn */
+  .live.slut [data-panel="pagar"] .lv-inner { height: 100%; }
+  .live.slut .lv-prispall { height: 100%; box-sizing: border-box; }
+  .live.slut .lv-pall { flex: 1; min-height: 0; align-items: stretch; padding-top: 1rem; }
+  .live.slut .lv-plats .lv-block { height: auto; }
+  .live.slut .forsta .lv-block { flex: 0 0 58%; }
+  .live.slut .andra .lv-block { flex: 0 0 42%; }
+  .live.slut .tredje .lv-block { flex: 0 0 30%; }
+  .live.slut .lv-block b { font-size: 4rem; }
+  .live.slut .lv-medalj { font-size: 2.4rem; }
+  .live.slut .lv-pall-namn { font-size: 1.4rem; }
+  .live.slut .lv-pall-namn.stor { font-size: 1.9rem; }
+  .live.slut .lv-pall-snitt { font-size: .95rem; }
+}

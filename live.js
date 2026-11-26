@@ -6,9 +6,9 @@
 // Hämtning (snålt mot n01): matchlistan var 5:e sekund (ett lätt anrop med updateTime per match),
 // pågående leg med match/live (litet svar när inget ändrats), de sparade legen med match/get när ett leg blivit klart, tävlingen (grupper, träd) när en match blir klar eller en
 // gång i minuten. Pausar när fliken inte syns; vid fel glesas hämtningen ut till som mest 1 minut.
-import { apiAlla, esc, fmt, spelarlank, datumTid } from './lib.js?v=0.12.2';
-import { grupper, slutspel, matchrad, fasFor } from './tavling.js?v=0.12.2';
-import { rakna, statistikHtml, legsHtml, protokollSida, koppla } from './protokoll.js?v=0.12.2';
+import { apiAlla, esc, fmt, spelarlank, datumTid } from './lib.js?v=0.12.3';
+import { grupper, slutspel, matchrad, fasFor } from './tavling.js?v=0.12.3';
+import { rakna, statistikHtml, legsHtml, protokollSida, koppla } from './protokoll.js?v=0.12.3';
 
 const N01 = 'https://api.n01darts.com/api/v1';
 export const INTERVALL = 5000;
@@ -125,6 +125,42 @@ export function lage(d) {
   return { legNr: legs.length || 1, legKlart: !!cur?.endFlag, sidor, kastar };
 }
 
+// Prispall ur slutspelsträdet (t_table: sista raden = segraren, raden före = finalisterna, raden före den = semifinalisterna).
+// Trean delas av de två som förlorade semifinalerna (n01 spelar ingen bronsmatch i klubbens tävlingar).
+export function prispall(t, alla, lista, sid = () => null) {
+  const tab = t?.t_table;
+  if (!Array.isArray(tab) || tab.length < 2) return '';
+  const etta = tab.at(-1)?.[0];
+  if (!etta) return '';
+  const final = (tab.at(-2) ?? []).filter(Boolean);
+  const tvaa = final.find((x) => x !== etta);
+  const trea = tab.length >= 3 ? (tab.at(-3) ?? []).filter((x) => x && !final.includes(x)) : [];
+  const namn = Object.fromEntries((t.entry_list ?? []).map((e) => [e.tpid, (e.name ?? '').trim() || e.tpid]));
+  // Snitt i hela tävlingen: summa poäng / summa pilar över spelarens matcher
+  const sum = {};
+  for (const m of lista) for (const x of (m.statsData ?? []).slice(0, 2)) {
+    if (!x?.tpid) continue;
+    const a = (sum[x.tpid] ??= { p: 0, d: 0 }); a.p += x.allScore ?? 0; a.d += x.allDarts ?? 0;
+  }
+  const snitt = (tp) => (sum[tp]?.d ? fmt((3 * sum[tp].p) / sum[tp].d, 1) : '');
+  const finalen = alla.find((r) => r.ttype === 't' && r.rond === tab.length - 2 && [r.tpid_a, r.tpid_b].includes(etta) && [r.tpid_a, r.tpid_b].includes(tvaa));
+  const res = finalen ? (finalen.tpid_a === etta ? `${finalen.legs_a}–${finalen.legs_b}` : `${finalen.legs_b}–${finalen.legs_a}`) : '';
+  const person = (tp, stor = false) => `<div class="lv-pall-namn${stor ? ' stor' : ''}">${spelarlank(namn[tp] ?? tp, sid(namn[tp]))}</div>
+    ${snitt(tp) ? `<div class="lv-pall-snitt muted">snitt ${snitt(tp)}</div>` : ''}`;
+  const plats = (nr, tps, klass) => `<div class="lv-plats ${klass}">
+      <div class="lv-pall-personer">${tps.map((tp) => person(tp, nr === 1)).join('')}</div>
+      <div class="lv-block"><span class="lv-medalj" aria-hidden="true">${['', '🥇', '🥈', '🥉'][nr]}</span><b>${nr}</b></div></div>`;
+  return `<div class="lv-prispall">
+    <div class="lv-segrare"><span class="lv-pokal" aria-hidden="true">🏆</span>
+      <div><div class="lv-segrare-namn">${esc(namn[etta] ?? etta)}</div>
+      <div class="muted">${tvaa ? `vann finalen${res ? ` <b>${res}</b>` : ''} mot ${esc(namn[tvaa] ?? tvaa)}` : 'segrare'}</div></div></div>
+    <div class="lv-pall" role="list" aria-label="Prispall">
+      ${tvaa ? plats(2, [tvaa], 'andra') : '<div></div>'}
+      ${plats(1, [etta], 'forsta')}
+      ${trea.length ? plats(3, trea, 'tredje') : '<div></div>'}
+    </div></div>`;
+}
+
 let korning = 0;   // varje visning får ett nummer; gamla hämtslingor slutar när numret byts
 let passaLyssnare = null;
 
@@ -170,11 +206,12 @@ export async function visaLive(app, tdidArg, { publik = false } = {}) {
         </span>
       </div>
       <div class="lv-grid">
-        <section class="lv-panel" data-panel="pagar"><h2>Pågående matcher <span class="muted" id="lv-antal-pagar"></span></h2>
+        <section class="lv-panel" data-panel="pagar"><h2><button type="button" class="lv-fall" data-fall="pagar" aria-expanded="true" title="Dölj eller visa spalten">
+          <span class="lv-fall-text"><span id="lv-rubrik-pagar">Pågående matcher</span> <span class="muted" id="lv-antal-pagar"></span></span><span class="lv-fall-pil" aria-hidden="true">‹</span></button></h2>
           <div class="lv-kropp"><div class="lv-inner" id="lv-pagar"></div></div></section>
         <section class="lv-panel" data-panel="resultat"><h2>Slutspel och gruppspel</h2>
           <div class="lv-kropp"><div class="lv-inner" id="lv-resultat"></div></div></section>
-        <section class="lv-panel" data-panel="klara"><h2><button type="button" class="lv-fall" id="lv-fall" aria-expanded="true" title="Dölj eller visa de avslutade matcherna">
+        <section class="lv-panel" data-panel="klara"><h2><button type="button" class="lv-fall" id="lv-fall" data-fall="klara" aria-expanded="true" title="Dölj eller visa de avslutade matcherna">
           <span class="lv-fall-text">Avslutade <span class="muted" id="lv-antal-klara"></span></span><span class="lv-fall-pil" aria-hidden="true">›</span></button></h2>
           <div class="lv-kropp"><div class="lv-inner" id="lv-klara"></div></div></section>
       </div>
@@ -185,14 +222,16 @@ export async function visaLive(app, tdidArg, { publik = false } = {}) {
   const $ = (id) => app.querySelector(`#${id}`);
 
   // Avslutade matcher går att fälla ihop (v0.12.0, önskemål Henrik 2026-11-26); valet minns
-  const LAGE = 'bdc-live-klara';
-  const fallIhop = (dolda) => {
-    app.querySelector('.live').classList.toggle('klara-dolda', dolda);
-    $('lv-fall').setAttribute('aria-expanded', String(!dolda));
-    try { localStorage.setItem(LAGE, dolda ? '1' : '0'); } catch { /* ok */ }
+  // Vänsterspalten (pågående / prispall) och Avslutade går att fälla ihop var för sig (önskemål Henrik 2026-11-26); valet minns
+  const SPALTER = ['pagar', 'klara'];
+  const fallIhop = (namn, dolda) => {
+    app.querySelector('.live').classList.toggle(`${namn}-dolda`, dolda);
+    app.querySelector(`.lv-fall[data-fall="${namn}"]`).setAttribute('aria-expanded', String(!dolda));
+    try { localStorage.setItem(`bdc-live-${namn}`, dolda ? '1' : '0'); } catch { /* ok */ }
     passa();
   };
-  $('lv-fall').addEventListener('click', () => fallIhop(!app.querySelector('.live').classList.contains('klara-dolda')));
+  app.querySelectorAll('.lv-fall').forEach((k) => k.addEventListener('click', () =>
+    fallIhop(k.dataset.fall, !app.querySelector('.live').classList.contains(`${k.dataset.fall}-dolda`))));
   // Helskärm: webbläsaren kräver ett klick, så menyn döljs direkt (som på TV:n) och knappen ger riktig helskärm
   const hk = $('lv-helskarm');
   if (!document.fullscreenEnabled) hk.hidden = true;
@@ -253,10 +292,14 @@ export async function visaLive(app, tdidArg, { publik = false } = {}) {
     const pagar = [...igang, ...nyss];
     const klara = alla.filter((r) => r.klar && !kvarIdag(r)).sort((a, b) => (b.uppdaterad ?? 0) - (a.uppdaterad ?? 0));
     S.visadeNyss = nyss.map((r) => r.mid).join();
+    // Avslutad livesändning: prispall i vänsterspalten i stället för tavlorna (önskemål Henrik 2026-11-26)
+    const pall = !pagar.length && t?.status === 40 ? prispall(t, alla, [...S.lista.values()], sid) : '';
+    app.querySelector('.live').classList.toggle('slut', !!pall);
+    $('lv-rubrik-pagar').textContent = pall ? 'Prispall' : 'Pågående matcher';
     $('lv-antal-pagar').textContent = igang.length ? `(${igang.length})` : '';
     $('lv-antal-klara').textContent = klara.length ? `(${klara.length})` : '';
     $('lv-pagar').innerHTML = pagar.length ? `<div class="lv-tavlor">${pagar.map((r) => tavla(r, alla)).join('')}</div>`
-      : `<p class="muted">${t?.status === 40 ? 'Tävlingen är avslutad.' : 'Ingen match pågår just nu.'}</p>`;
+      : pall || `<p class="muted">${t?.status === 40 ? 'Tävlingen är avslutad.' : 'Ingen match pågår just nu.'}</p>`;
     $('lv-klara').innerHTML = klara.length ? klara.map((r) => `<div class="lv-klar">
         <div class="lv-klar-info"><b>${esc(fasFor(r, alla, t))}</b><small class="muted">${esc(datumTid(r.starttid).slice(11))}</small></div>${matchrad(r)}</div>`).join('')
       : '<p class="muted">Inga avslutade matcher än.</p>';
@@ -290,8 +333,12 @@ export async function visaLive(app, tdidArg, { publik = false } = {}) {
       for (let z = 1; for_() && z > 0.5; ) { z = Math.round((z - 0.05) * 100) / 100; inner.style.zoom = z; }
     });
   }
-  try { if (localStorage.getItem(LAGE) === '1') app.querySelector('.live').classList.add('klara-dolda'); } catch { /* ok */ }
-  $('lv-fall').setAttribute('aria-expanded', String(!app.querySelector('.live').classList.contains('klara-dolda')));
+  for (const namn of SPALTER) {
+    let dold = false;
+    try { dold = localStorage.getItem(`bdc-live-${namn}`) === '1'; } catch { /* ok */ }
+    app.querySelector('.live').classList.toggle(`${namn}-dolda`, dold);
+    app.querySelector(`.lv-fall[data-fall="${namn}"]`).setAttribute('aria-expanded', String(!dold));
+  }
   if (passaLyssnare) removeEventListener('resize', passaLyssnare);
   passaLyssnare = () => { if (aktuell()) passa(); };
   addEventListener('resize', passaLyssnare);

@@ -1,8 +1,8 @@
 // Startsida (v0.11.10, önskemål Henrik 2026-11-23): välkomsttext och karusellen. Loggan leder hit;
 // Tävlingar (#/tavlingar) är tävlingslistan som förut, utan karusell.
-import { api, esc } from './lib.js?v=0.12.2';
-import { visaKarusell } from './karusell.js?v=0.12.2';
-import { liveRuta } from './live.js?v=0.12.2';
+import { api, esc } from './lib.js?v=0.12.3';
+import { visaKarusell } from './karusell.js?v=0.12.3';
+import { liveRuta } from './live.js?v=0.12.3';
 
 export async function visaStart(app) {
   const [senaste] = await api('v_turnering?select=tdid,titel,datum,serie,omgang,vinnare&order=datum.desc,tdid.desc&limit=1').catch(() => []);

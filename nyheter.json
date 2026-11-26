@@ -2,6 +2,7 @@
  {
   "datum": "2026-11-26",
   "punkter": [
+   "När tävlingen är slut visar liveläget en prispall med segraren, finalisten och semifinalisterna. Spalterna med pågående och avslutade matcher kan fällas ihop (v0.12.3)",
    "Nytt: Live i menyn. Följ en pågående klubbtävling direkt från n01 – varje 3-pil i matcherna som spelas, vem som kastar och hur mycket som är kvar, slutspelsträdet och grupperna (pågående matcher är rödmarkerade) och de avslutade matcherna. Sidan uppdateras av sig själv var 5:e sekund. Tryck på en match för hela protokollet. En avslutad match ligger kvar i fem minuter innan den flyttar till de avslutade. På en datorskärm ryms allt utan att rulla – bra på en skärm i klubblokalen. Liveläget kräver ingen inloggning, så det går att dela med vem som helst, och när en tävling pågår syns det på startsidan (v0.12.0)"
   ]
  },
