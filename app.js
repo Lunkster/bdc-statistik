@@ -1,16 +1,17 @@
 // Router och inloggning
-import { login, logout, isLoggedIn, arAdmin, esc, laddaBilder } from './lib.js?v=0.11.10';
-import { visaTavlingar } from './tavlingar.js?v=0.11.10';
-import { visaStart } from './start.js?v=0.11.10';
-import { visaTavling } from './tavling.js?v=0.11.10';
-import { visaSpelare, visaNamn, visaSpelarlista } from './spelare.js?v=0.11.10';
-import { visaAdmin } from './admin.js?v=0.11.10';
-import { visaMatch } from './match.js?v=0.11.10';
-import { visaNyheter } from './nyheter.js?v=0.11.10';
-import { visaCuper, visaCup } from './cuper.js?v=0.11.10';
-import { visaSerien, visaLagmatch, visaDsMatch } from './serien.js?v=0.11.10';
-import { visaRekord } from './rekord.js?v=0.11.10';
-import { visaKarusellSida } from './karusell.js?v=0.11.10';
+import { login, logout, isLoggedIn, arAdmin, esc, laddaBilder } from './lib.js?v=0.12.0';
+import { visaTavlingar } from './tavlingar.js?v=0.12.0';
+import { visaStart } from './start.js?v=0.12.0';
+import { visaTavling } from './tavling.js?v=0.12.0';
+import { visaSpelare, visaNamn, visaSpelarlista } from './spelare.js?v=0.12.0';
+import { visaAdmin } from './admin.js?v=0.12.0';
+import { visaMatch } from './match.js?v=0.12.0';
+import { visaNyheter } from './nyheter.js?v=0.12.0';
+import { visaCuper, visaCup } from './cuper.js?v=0.12.0';
+import { visaSerien, visaLagmatch, visaDsMatch } from './serien.js?v=0.12.0';
+import { visaRekord } from './rekord.js?v=0.12.0';
+import { visaKarusellSida } from './karusell.js?v=0.12.0';
+import { visaLive } from './live.js?v=0.12.0';
 
 const app = document.getElementById('app');
 
@@ -18,7 +19,7 @@ function visaLogin(meddelande = '') {
   document.body.classList.add('utloggad');
   app.innerHTML = `
     <form class="kort login" id="login">
-      <img src="emblem.png?v=0.11.10" alt="Dart Club Bankeryd" class="emblem">
+      <img src="emblem.png?v=0.12.0" alt="Dart Club Bankeryd" class="emblem">
       <h1>Klubbstatistik</h1>
       <label>Klubbkod <input type="password" name="kod" autocomplete="current-password" required></label>
       <label class="rad"><input type="checkbox" name="admin"> Logga in som admin</label>
@@ -34,9 +35,14 @@ function visaLogin(meddelande = '') {
   });
 }
 
+const vyNamn = () => (location.hash || '#/').split('/')[1] ?? '';
+
 async function route() {
   if (!isLoggedIn()) return visaLogin();
-  document.body.classList.remove('utloggad', 'tv');
+  document.body.classList.remove('utloggad', 'tv', 'live');
+  if (document.fullscreenElement && vyNamn() !== 'live') document.exitFullscreen().catch(() => {});   // lämnar liveläget
+  document.title = 'BDC Statistik';
+  app.setAttribute('aria-live', 'polite');
   const [, vy, arg, ...resten] = (location.hash || '#/').split('/');
   const flik = { tavling: 'tavlingar', turnering: 'tavlingar', match: 'tavlingar', namn: 'spelare', cup: 'cuper', karusell: 'start', lagmatch: 'serien', dsmatch: 'serien', '': 'start' }[vy ?? ''] ?? vy;
   document.querySelectorAll('[data-route]').forEach((a) => a.classList.toggle('aktiv', a.dataset.route === flik));
@@ -57,6 +63,7 @@ async function route() {
     if (vy === 'lagmatch') return await visaLagmatch(app, decodeURIComponent(arg), decodeURIComponent(resten[0] ?? ''));
     if (vy === 'dsmatch') return await visaDsMatch(app, decodeURIComponent(arg));
     if (vy === 'rekord') return await visaRekord(app);
+    if (vy === 'live') return await visaLive(app, arg ? decodeURIComponent(arg) : null);
     if (vy === 'karusell') return await visaKarusellSida(app);
     if (vy === 'nyheter') return await visaNyheter(app);
     if (vy === 'match') return await visaMatch(app, decodeURIComponent(arg));

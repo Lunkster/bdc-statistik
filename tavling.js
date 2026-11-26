@@ -1,6 +1,6 @@
 // Tävlingssida: samma statistik som n01:s statistiksida, grupper, slutspel och matcherna i tidsordning
-import { api, esc, fmt, heltal, spelarlank, datumTid } from './lib.js?v=0.11.10';
-import { checkoutUppskattad, besokUrN01 } from './utgang.js?v=0.11.10';
+import { api, esc, fmt, heltal, spelarlank, datumTid } from './lib.js?v=0.12.0';
+import { checkoutUppskattad, besokUrN01 } from './utgang.js?v=0.12.0';
 
 const pct = (v) => (v == null ? '–' : `${fmt(v, 1)} %`);
 const OMG = { '-1': 'F', '-2': 'SF', '-3': 'KF', '-4': 'ÅF' };
@@ -167,7 +167,7 @@ export async function visaTavling(app, tdid, flikArg) {
 }
 
 // Gruppspel ur n01:s rr_table/rr_result: vunna matcher, legs, snitt per grupp
-function grupper(rad, perTpid, matcher) {
+export function grupper(rad, perTpid, matcher) {
   const tabell = rad?.rr_table, resultat = rad?.rr_result;
   if (!Array.isArray(tabell) || !tabell.length) return '';
   const namn = (tp) => perTpid[tp]?.namn ?? tp;
@@ -197,14 +197,14 @@ function grupper(rad, perTpid, matcher) {
 }
 
 // Rondens namn bakifrån (final, semifinal …) eller arrangörens egen rubrik i n01
-function rondNamn(typ, r, sista, tTitel) {
+export function rondNamn(typ, r, sista, tTitel) {
   const egen = typ === 't' ? tTitel?.[r] : '';
   if (egen) return egen;
   return ['Final', 'Semifinal', 'Kvartsfinal', 'Åttondelsfinal', 'Sextondelsfinal'][sista - r] ?? `Omgång ${r + 1}`;
 }
 
 // Slutspel: matcherna per rond, namngivna bakifrån (final, semifinal …)
-function slutspel(matcher, rad, perTpid) {
+export function slutspel(matcher, rad, perTpid) {
   const tTitel = rad?.t_title;
   const trad = slutspelstrad(matcher, rad, perTpid);
   const ko = matcher.filter((m) => m.ttype !== 'rr' && m.ttype !== 'lg' && !(trad && m.ttype === 't'));
@@ -222,7 +222,7 @@ function slutspel(matcher, rad, perTpid) {
   }).join('');
 }
 
-function matchrad(m) {
+export function matchrad(m) {
   const vinnA = m.legs_a > m.legs_b, vinnB = m.legs_b > m.legs_a;
   return `<div class="match">
     <span class="${vinnA ? 'vinst' : ''}">${spelarlank(m.namn_a, m.spelare_a)} <small class="muted">${fmt(m.snitt_a, 1)}</small></span>
@@ -236,14 +236,16 @@ const TL_NYCKEL = 'bdc-tidslinje';
 const lasTl = () => { try { return JSON.parse(localStorage.getItem(TL_NYCKEL)) ?? {}; } catch { return {}; } };
 const sparaTl = (v) => { try { localStorage.setItem(TL_NYCKEL, JSON.stringify({ ...lasTl(), ...v })); } catch { /* ok */ } };
 
-function fasFor(m, matcher, rad) {
+export function fasFor(m, matcher, rad) {
   if (m.ttype === 'rr') {
     const gi = (rad?.rr_table ?? []).findIndex((g) => g?.includes(m.tpid_a));
     return gi < 0 ? 'Gruppspel' : (rad?.rr_title?.[gi] || `Grupp ${String.fromCharCode(65 + gi)}`);
   }
   const typnamn = { t3: 'Bronsmatch', s2_3: 'Bronsmatch B-slutspel', m: 'Match' };
   if (typnamn[m.ttype]) return typnamn[m.ttype];
-  const sista = Math.max(...matcher.filter((x) => x.ttype === m.ttype).map((x) => x.rond));
+  // Trädets djup ur t_table när det finns (v0.12.0): under en pågående tävling finns inte finalen bland matcherna än
+  const sista = m.ttype === 't' && Array.isArray(rad?.t_table) && rad.t_table.length >= 2 ? rad.t_table.length - 2
+    : Math.max(...matcher.filter((x) => x.ttype === m.ttype).map((x) => x.rond));
   const namn = rondNamn(m.ttype, m.rond, sista, rad?.t_title);
   return { s2: `B-slutspel ${namn.toLowerCase()}`, dw: `Vinnarsidan ${namn.toLowerCase()}`, dl: `Förlorarsidan ${namn.toLowerCase()}` }[m.ttype] ?? namn;
 }
@@ -306,18 +308,23 @@ function slutspelstrad(matcher, rad, perTpid) {
     const v = ra.r > rb.r ? a : b;
     via[v] = `${esc(rondNamn('t', r, sista, rad?.t_title))}: ${Math.max(ra.r, rb.r)}–${Math.min(ra.r, rb.r)} mot ${esc(namn(v === a ? b : a))}`;
   }
+  // Pågående match (liveläget, v0.12.0): vunna legs hittills ur matchraden, eftersom t_result fylls först när matchen är klar
+  const pagar = (m) => (m ? matcher.find((x) => x.mid === m && x.klar === false) : null);
   const rad1 = (tp, mot, r, vann, m) => {
-    if (!tp) return `<div class="tr-spelare tom"><span class="muted">${mot ? 'fribiljett' : '–'}</span><b></b></div>`;
+    // Fribiljett finns bara i första ronden; en tom plats senare väntar på en match som inte är klar (liveläget, v0.12.0)
+    if (!tp) return `<div class="tr-spelare tom"><span class="muted">${mot && r === 0 ? 'fribiljett' : '–'}</span><b></b></div>`;
     const x = mot ? resultat(r, tp, mot) : null;
+    const p = pagar(m);
+    const legs = x?.r ?? (p ? (p.tpid_a === tp ? p.legs_a : p.legs_b) : '');
     return `<div class="tr-spelare${vann ? ' vann' : ''}">
       <span>${spelarlank(namn(tp), perTpid[tp]?.spelare_id)}${x?.a != null ? ` <small class="muted">${fmt(x.a, 1)}</small>` : ''}${r === forsta && via[tp] ? `<small class="tr-via">${via[tp]}</small>` : ''}</span>
-      ${m ? `<a class="tr-poang" href="#/match/${encodeURIComponent(m)}" title="Visa matchen">${x?.r ?? ''}</a>` : `<b>${x?.r ?? ''}</b>`}</div>`;
+      ${m ? `<a class="tr-poang" href="#/match/${encodeURIComponent(m)}" title="Visa matchen">${legs}</a>` : `<b>${legs}</b>`}</div>`;
   };
   const matchKort = (r, [a, b]) => {
     const ra = resultat(r, a, b), rb = resultat(r, b, a);
     const klar = ra?.r != null && rb?.r != null && ra.r !== rb.r;
     const m = a && b ? mid(r, a, b) : null;
-    return `<div class="tr-match${a && b ? '' : ' fri'}">${rad1(a, b, r, klar && ra.r > rb.r, m)}${rad1(b, a, r, klar && rb.r > ra.r, m)}</div>`;
+    return `<div class="tr-match${a && b ? '' : ' fri'}${pagar(m) ? ' pagar' : ''}">${rad1(a, b, r, klar && ra.r > rb.r, m)}${rad1(b, a, r, klar && rb.r > ra.r, m)}</div>`;
   };
   const kolumner = [];
   for (let r = forsta; r <= sista; r++) {

@@ -104,6 +104,26 @@ await page.route('https://xkfjbrkrtetkbjugresq.supabase.co/**', async (route) =>
   return svara([], 404);
 });
 
+
+// n01:s öppna API (liveläget v0.12.0): en pågående tävling med påhittade namn (tests/n01live.json)
+const L = JSON.parse(fs.readFileSync(new URL('n01live.json', import.meta.url), 'utf8'));
+const nuSek = Math.floor(Date.now() / 1000);
+L.turnering.t_date = nuSek - 3600;
+const n01anrop = [];
+await page.route('https://api.n01darts.com/api/v1/**', (route) => {
+  const u = new URL(route.request().url()); const q = u.searchParams; const vag = u.pathname.replace('/api/v1/', '');
+  n01anrop.push(vag + (q.get('mid') ? ' ' + q.get('mid') : ''));
+  const svar = (j) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ result: 0, ...j }) });
+  if (vag === 'tournament/list') return svar({ list: [
+    { tdid: L.tdid, title: L.turnering.title, status: L.turnering.status, t_date: L.turnering.t_date, updateTime: 1 },
+    { tdid: 't_KLAR_0002', title: 'Bankeryd Dart Club Söndagscup omg 9 22/11', status: 40, t_date: nuSek - 4 * 86400, updateTime: 1 },
+    { tdid: 't_ANNAN_003', title: 'Någon annan klubb', status: 20, t_date: nuSek, updateTime: 1 }] });
+  if (vag === 'tournament/get') return svar({ tournament: L.turnering });
+  if (vag === 'match/list') return svar({ list: Number(q.get('skip') ?? 0) > 0 ? [] : Object.values(L.matcher).map((m) => ({ mid: m.mid, tmid: m.tmid, startTime: m.startTime, endMatch: m.endMatch, updateTime: m.updateTime, statsData: m.statsData })) });
+  if (vag === 'match/get') return svar({ match: L.matcher[q.get('mid')] });
+  return route.fulfill({ status: 200, contentType: 'application/json', body: '{"result":-52,"error":"unknown endpoint"}' });
+});
+
 const B = 'http://localhost:8765/bdc-statistik/';
 const kontroll = async (namn) => {
   const text = await page.locator('body').innerText();
@@ -256,18 +276,18 @@ if ((await page.locator('.portratt img').count()) !== 1) fel.push('porträtt sak
 if ((await page.locator('#manadsgraf rect.stapel-a').count()) < 1 || (await page.locator('#manadsgraf rect.stapel-b').count()) < 1) fel.push('spelarsidan: staplar per månad saknas');
 if (!/\d{4}-\d{2}/.test(await page.locator('#manadsgraf rect.stapel-a >> nth=0').innerHTML())) fel.push('spelarsidan: månadsstapel saknar ÅÅÅÅ-MM');
 const stap = await page.evaluate(async () => {
-  const m = await import('./diagram.js?v=0.11.10');
+  const m = await import('./diagram.js?v=0.12.0');
   return m.manadsstaplar([{ manad: '2025-12', varden: [40.5, 52.25], text: '' }, { manad: '2026-01', varden: [45.75, null], text: '' }],
     [{ namn: 'A', klass: 'stapel-a' }, { namn: 'B', klass: 'stapel-b' }]);
 });
 const axlar = await page.evaluate(async () => {
-  const m = await import('./diagram.js?v=0.11.10');
+  const m = await import('./diagram.js?v=0.12.0');
   return [[40.5, 52.25, 45.75, 38.4], [44.1, 46.3], [30.2, 31, 33.9, 29.5, 35.1, 32.2], [18.5, 25.3, 21]].map((v) => {
     const yt = m.yAxelStaplar(v); return (Math.max(...v) - Math.min(...v)) / (yt.at(-1) - yt[0]);
   });
 });
 await page.evaluate(async () => {   // exempel med flera månader, för skärmbild
-  const m = await import('./diagram.js?v=0.11.10');
+  const m = await import('./diagram.js?v=0.12.0');
   const r = [['2026-01', 41.2, 47.9], ['2026-02', 43.8, 50.1], ['2026-03', 40.1, 46.0], ['2026-04', 45.5, 52.3], ['2026-05', 44.0, 49.2],
     ['2026-06', 46.8, 54.0], ['2026-07', 45.0, 51.0], ['2026-08', 42.9, 48.8], ['2026-09', 47.3, 53.6], ['2026-10', 48.1, 55.9], ['2026-11', 46.2, 52.0], ['2026-12', 47.0, 53.1]];
   const d = document.createElement('div'); d.id = 'exempelgraf'; d.className = 'kort graf-manad';
@@ -283,7 +303,7 @@ await page.evaluate(() => document.getElementById('exempelgraf').remove());
 if (axlar.some((a) => a < 0.5 || a > 0.7)) fel.push('månadsstaplar: variationen ska ta 50–70 % av y-axeln: ' + axlar.map((a) => Math.round(a * 100)).join(', '));
 if ((stap.match(/<rect/g) ?? []).length !== 3 || !stap.includes('>2025<') || !stap.includes('>2026<') || !stap.includes('>dec<') || !stap.includes('2025-12 · B: 52,25')) fel.push('månadsstaplar: fel innehåll');
 const formtest = await page.evaluate(async () => {
-  const f = await import('./form.js?v=0.11.10');
+  const f = await import('./form.js?v=0.12.0');
   const idag = Date.parse('2026-11-23T12:00:00Z');
   const serie = (n, snitt, startdag) => Array.from({ length: n }, (_, i) => ({ datum: new Date(Date.parse(startdag) - i * 864e5).toISOString().slice(0, 10), starttid: null, poang: Math.round(snitt * 15 / 3), pilar: 15 }));
   const med = (nya, gamla) => [...serie(10, nya, '2026-11-20'), ...serie(30, gamla, '2026-10-01')];
@@ -477,6 +497,78 @@ await page.goto(B + '#/admin/namn'); await page.waitForSelector('table');
 await page.setViewportSize({ width: 1280, height: 900 });
 await page.goto(B + '#/tavling/t_nRTA_1280/statistik'); await page.waitForSelector('#stat table');
 await page.screenshot({ path: '/tmp/bdc-7-turnering-dator.png', fullPage: true });
+
+// 7. Liveläge (v0.12.0): pågående tävling direkt från n01, allt på en HD-skärm utan att sidan rullar
+await page.setViewportSize({ width: 1920, height: 1080 });
+await page.goto(B + '#/live'); await page.waitForSelector('.lv-tavla');
+if (!page.url().endsWith('#/live')) fel.push('live: en pågående tävling ska öppnas direkt');
+if (!(await page.locator('a[data-route="live"]').getAttribute('class')).includes('aktiv')) fel.push('live: fliken ska vara markerad');
+if ((await page.locator('#lv-titel').textContent()) !== 'Torsdagscup omg 10') fel.push('live: rubrik ' + await page.locator('#lv-titel').innerText());
+if ((await page.locator('.lv-tavla').count()) !== 2) fel.push('live: två pågående matcher ' + await page.locator('.lv-tavla').count());
+if ((await page.locator('.lv-klar').count()) !== 22) fel.push('live: avslutade matcher ' + await page.locator('.lv-klar').count());
+if ((await page.locator('.live .grupp').count()) !== 4) fel.push('live: grupperna saknas');
+if ((await page.locator('.live .tr-kol').count()) < 3) fel.push('live: slutspelsträdet saknas');
+if ((await page.locator('.lv-spelare.kastar').count()) !== 2) fel.push('live: en spelare per match ska vara markerad som den som kastar');
+if ((await page.locator('.lv-tavla >> nth=0 >> .lv-runda').count()) !== 5) fel.push('live: rundorna i pågående leg ' + await page.locator('.lv-tavla >> nth=0 >> .lv-runda').count());
+if (!(await page.locator('#lv-status').innerText()).includes('uppdaterad')) fel.push('live: status ' + await page.locator('#lv-status').innerText());
+const rull = await page.evaluate(() => ({ h: document.documentElement.scrollHeight, v: innerHeight, b: document.documentElement.scrollWidth, w: innerWidth,
+  paneler: [...document.querySelectorAll('.lv-kropp')].map((k) => k.scrollHeight - k.clientHeight) }));
+if (rull.h > rull.v || rull.b > rull.w) fel.push('live: sidan rullar på HD-skärm ' + JSON.stringify(rull));
+if (rull.paneler.some((x) => x > 1)) fel.push('live: en panel rullar på HD-skärm ' + rull.paneler);
+if (await page.locator('.topbar').isVisible()) fel.push('live: menyn ska vara dold på datorn (helskärmsläge)');
+if (!(await page.locator('.lv-avsluta').isVisible())) fel.push('live: knappen för att lämna liveläget saknas');
+const info = await page.locator('.lv-klar >> nth=0 >> .lv-klar-info b').innerText();
+if (info !== 'Kvartsfinal') fel.push('live: fasen ska stå i vänsterkolumnen: ' + info);
+const storlek = await page.locator('.lv-klar >> nth=0 >> a.resultat').evaluate((e) => parseFloat(getComputedStyle(e).fontSize) * (parseFloat(e.closest('.lv-inner').style.zoom) || 1));
+if (storlek < 14) fel.push('live: siffrorna i avslutade matcher är för små: ' + storlek);
+await kontroll('7-live-hd');
+await page.click('#lv-fall');
+if (await page.locator('.lv-klar >> nth=0').isVisible()) fel.push('live: avslutade fälls inte ihop');
+const bredd = await page.locator('[data-panel="pagar"]').boundingBox();
+await page.screenshot({ path: '/tmp/bdc-7a-live-hopfalld.png' });
+await page.reload(); await page.waitForSelector('.lv-tavla');
+if (await page.locator('.lv-klar >> nth=0').isVisible()) fel.push('live: hopfällningen minns inte');
+if (bredd.width < 800) fel.push('live: panelerna breddas inte när avslutade är hopfällda ' + bredd.width);
+await page.click('#lv-fall');
+if (!(await page.locator('.lv-klar >> nth=0').isVisible())) fel.push('live: avslutade fälls inte ut');
+// Uppdatering: en ny runda i en pågående match, sedan blir matchen klar
+const [m1] = L.pagaende; const lm = L.matcher[m1]; const cur = lm.legData.at(-1);
+const s0 = cur.playerData[0].length <= cur.playerData[1].length ? 0 : 1;
+const kvar0 = cur.playerData[s0].at(-1).left;
+cur.playerData[s0].push({ score: 60, left: kvar0 - 60 }); lm.updateTime += 10;
+const anropFore = n01anrop.length;
+await page.waitForFunction(([mid, v]) => document.querySelector(`.lv-tavla[data-mid="${mid}"]`)?.innerText.includes(String(v)), [m1, kvar0 - 60], { timeout: 12000 })
+  .catch(() => fel.push('live: ny runda syns inte inom 12 s'));
+const getAnrop = n01anrop.slice(anropFore).filter((a) => a.startsWith('match/get'));
+if (getAnrop.some((a) => !a.endsWith(m1))) fel.push('live: hämtar oförändrade matcher ' + getAnrop.join(', '));
+await page.click(`.lv-tavla[data-mid="${m1}"]`); await page.waitForSelector('#lv-modal:not([hidden]) .leg');
+if ((await page.locator('#lv-modal .leg').count()) !== 2) fel.push('live: protokollet ska visa två legs');
+if (!(await page.locator('#lv-modal .leg >> nth=0').innerText()).includes(String(kvar0 - 60))) fel.push('live: senaste leget ska stå först');
+await kontroll('7b-live-match');
+await page.keyboard.press('Escape');
+if (await page.locator('#lv-modal').isVisible()) fel.push('live: Esc stänger inte rutan');
+lm.endMatch = 1; lm.updateTime += 10;
+await page.waitForFunction(() => document.querySelectorAll('.lv-tavla').length === 1, null, { timeout: 12000 }).catch(() => fel.push('live: klar match flyttas inte'));
+if ((await page.locator('.lv-klar').count()) !== 23) fel.push('live: klar match ska stå bland avslutade');
+await page.click('.lv-klar a.resultat >> nth=0'); await page.waitForSelector('#lv-modal:not([hidden]) .leg');
+if (!page.url().endsWith('#/live')) fel.push('live: resultatlänken ska öppna rutan, inte lämna sidan');
+await page.click('.lv-stang');
+// Pausar i bakgrunden och slutar hämta när man lämnar sidan
+await page.click('.lv-avsluta'); await page.waitForSelector('.valkommen');
+if (!(await page.locator('.topbar').isVisible())) fel.push('live: menyn kommer inte tillbaka efter ✕');
+const efter = n01anrop.length; await page.waitForTimeout(6500);
+if (n01anrop.length !== efter) fel.push('live: hämtar vidare efter att man lämnat sidan');
+if (await page.evaluate(() => document.body.classList.contains('live'))) fel.push('live: klassen live ligger kvar');
+// Telefon: allt under varandra, sidan får rulla
+await page.setViewportSize({ width: 390, height: 844 });
+await page.goto(B + '#/live/' + L.tdid); await page.waitForSelector('.lv-tavla');
+const mobilBred = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
+if (mobilBred) fel.push('live: för bred på telefon ' + await page.evaluate(() => [...document.querySelectorAll('main *')].filter((e) => e.getBoundingClientRect().right > innerWidth + 1).slice(0, 6).map((e) => e.className || e.tagName).join(' | ')));
+await kontroll('7c-live-mobil');
+// Ingen pågående: listan med senast avslutade
+L.turnering.status = 40; Object.values(L.matcher).forEach((m) => { m.endMatch = 1; });
+await page.goto(B + '#/'); await page.waitForSelector('.valkommen');
+await page.goto(B + '#/live'); await page.waitForSelector('h1:text("Live")');
 
 await browser.close(); server.close();
 const riktiga = fel.filter((f) => !f.includes('400 (Bad Request)'));
