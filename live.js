@@ -6,9 +6,9 @@
 // Hämtning (snålt mot n01): matchlistan var 5:e sekund (ett lätt anrop med updateTime per match),
 // pågående leg med match/live (litet svar när inget ändrats), de sparade legen med match/get när ett leg blivit klart, tävlingen (grupper, träd) när en match blir klar eller en
 // gång i minuten. Pausar när fliken inte syns; vid fel glesas hämtningen ut till som mest 1 minut.
-import { apiAlla, esc, fmt, spelarlank, datumTid } from './lib.js?v=0.12.3';
-import { grupper, slutspel, matchrad, fasFor } from './tavling.js?v=0.12.3';
-import { rakna, statistikHtml, legsHtml, protokollSida, koppla } from './protokoll.js?v=0.12.3';
+import { apiAlla, esc, fmt, spelarlank, datumTid } from './lib.js?v=0.12.4';
+import { grupper, slutspel, matchrad, fasFor } from './tavling.js?v=0.12.4';
+import { rakna, statistikHtml, legsHtml, protokollSida, koppla } from './protokoll.js?v=0.12.4';
 
 const N01 = 'https://api.n01darts.com/api/v1';
 export const INTERVALL = 5000;
@@ -127,7 +127,7 @@ export function lage(d) {
 
 // Prispall ur slutspelsträdet (t_table: sista raden = segraren, raden före = finalisterna, raden före den = semifinalisterna).
 // Trean delas av de två som förlorade semifinalerna (n01 spelar ingen bronsmatch i klubbens tävlingar).
-export function prispall(t, alla, lista, sid = () => null) {
+export function prispall(t, alla, lista) {
   const tab = t?.t_table;
   if (!Array.isArray(tab) || tab.length < 2) return '';
   const etta = tab.at(-1)?.[0];
@@ -145,7 +145,8 @@ export function prispall(t, alla, lista, sid = () => null) {
   const snitt = (tp) => (sum[tp]?.d ? fmt((3 * sum[tp].p) / sum[tp].d, 1) : '');
   const finalen = alla.find((r) => r.ttype === 't' && r.rond === tab.length - 2 && [r.tpid_a, r.tpid_b].includes(etta) && [r.tpid_a, r.tpid_b].includes(tvaa));
   const res = finalen ? (finalen.tpid_a === etta ? `${finalen.legs_a}–${finalen.legs_b}` : `${finalen.legs_b}–${finalen.legs_a}`) : '';
-  const person = (tp, stor = false) => `<div class="lv-pall-namn${stor ? ' stor' : ''}">${spelarlank(namn[tp] ?? tp, sid(namn[tp]))}</div>
+  // Namnen är vanlig text (inte länkar) så att de får pallens färg (önskemål Henrik 2026-11-26)
+  const person = (tp, stor = false) => `<div class="lv-pall-namn${stor ? ' stor' : ''}">${esc(namn[tp] ?? tp)}</div>
     ${snitt(tp) ? `<div class="lv-pall-snitt muted">snitt ${snitt(tp)}</div>` : ''}`;
   const plats = (nr, tps, klass) => `<div class="lv-plats ${klass}">
       <div class="lv-pall-personer">${tps.map((tp) => person(tp, nr === 1)).join('')}</div>
@@ -293,7 +294,7 @@ export async function visaLive(app, tdidArg, { publik = false } = {}) {
     const klara = alla.filter((r) => r.klar && !kvarIdag(r)).sort((a, b) => (b.uppdaterad ?? 0) - (a.uppdaterad ?? 0));
     S.visadeNyss = nyss.map((r) => r.mid).join();
     // Avslutad livesändning: prispall i vänsterspalten i stället för tavlorna (önskemål Henrik 2026-11-26)
-    const pall = !pagar.length && t?.status === 40 ? prispall(t, alla, [...S.lista.values()], sid) : '';
+    const pall = !pagar.length && t?.status === 40 ? prispall(t, alla, [...S.lista.values()]) : '';
     app.querySelector('.live').classList.toggle('slut', !!pall);
     $('lv-rubrik-pagar').textContent = pall ? 'Prispall' : 'Pågående matcher';
     $('lv-antal-pagar').textContent = igang.length ? `(${igang.length})` : '';

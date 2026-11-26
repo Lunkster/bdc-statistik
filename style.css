@@ -553,27 +553,30 @@ body.tv main { max-width: none; }
 .login-live:empty { display: none; }
 .lv-namnlos { color: var(--text); }
 
-/* Prispall när livesändningen är slut (v0.12.3) */
-.lv-prispall { display: flex; flex-direction: column; gap: 1.2rem; padding: .4rem 0 0; }
-.lv-segrare { display: flex; align-items: center; gap: .9rem; padding: .8rem 1rem; border-radius: var(--radie);
-  background: linear-gradient(135deg, color-mix(in srgb, #f5c542 22%, var(--yta)), var(--yta)); border: 1px solid color-mix(in srgb, #f5c542 55%, var(--linje)); }
-.lv-pokal { font-size: 2.6rem; line-height: 1; filter: drop-shadow(0 0 .6rem rgba(245, 197, 66, .45)); }
-.lv-segrare-namn { font-size: 1.7rem; font-weight: 900; line-height: 1.1; color: #f5c542; }
+/* Prispall när livesändningen är slut (v0.12.3): dämpade block, namnen i guld, silver och brons (önskemål Henrik) */
+.lv-prispall { --guld: #e8c25a; --silver: #c9d0d8; --brons: #cd8f5e; display: flex; flex-direction: column; gap: 1.2rem; padding: .4rem 0 0; }
+.lv-segrare { display: flex; align-items: center; gap: .9rem; padding: .8rem 1rem; border-radius: var(--radie); background: var(--yta); border: 1px solid var(--linje); border-left: 4px solid var(--guld); }
+.lv-pokal { font-size: 2.4rem; line-height: 1; }
+.lv-segrare-namn { font-size: 1.7rem; font-weight: 900; line-height: 1.1; color: var(--guld); }
 .lv-pall { display: grid; grid-template-columns: 1fr 1.15fr 1fr; align-items: end; gap: .5rem; min-height: 18rem; }
 .lv-plats { display: flex; flex-direction: column; justify-content: flex-end; text-align: center; min-width: 0; }
 .lv-pall-personer { display: flex; flex-direction: column; gap: .35rem; margin-bottom: .5rem; }
 .lv-pall-namn { font-weight: 800; font-size: 1.05rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lv-pall-namn.stor { font-size: 1.35rem; }
+.lv-plats.forsta .lv-pall-namn { color: var(--guld); }
+.lv-plats.andra .lv-pall-namn { color: var(--silver); }
+.lv-plats.tredje .lv-pall-namn { color: var(--brons); }
 .lv-pall-snitt { font-size: .8rem; }
-.lv-block { position: relative; overflow: hidden; border-radius: 10px 10px 0 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: .1rem; padding-top: .5rem; color: #1b1b1b; }
-.lv-block b { font-size: 2.6rem; line-height: 1; font-weight: 900; opacity: .85; }
-.lv-medalj { font-size: 1.6rem; line-height: 1; }
-.forsta .lv-block { height: 11rem; background: linear-gradient(180deg, #ffe17a, #d9a520); box-shadow: 0 0 1.4rem rgba(245, 197, 66, .35); }
-.andra .lv-block { height: 8rem; background: linear-gradient(180deg, #eef1f5, #a9b0ba); }
-.tredje .lv-block { height: 5.8rem; background: linear-gradient(180deg, #f0b58a, #b5703f); }
-.forsta .lv-block::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, .55) 50%, transparent 65%); transform: translateX(-100%); animation: lv-glans 4s ease-in-out infinite; }
-@keyframes lv-glans { 0%, 55% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
-@media (prefers-reduced-motion: reduce) { .forsta .lv-block::after { animation: none; display: none; } }
+.lv-block { border-radius: 10px 10px 0 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: .1rem; padding-top: .6rem;
+  background: linear-gradient(180deg, var(--yta2), var(--yta)); border: 1px solid var(--linje); border-bottom: 0; }
+.lv-block b { font-size: 2.6rem; line-height: 1; font-weight: 900; }
+.lv-medalj { font-size: 1.5rem; line-height: 1; }
+.forsta .lv-block { height: 11rem; border-top: 3px solid var(--guld); }
+.andra .lv-block { height: 8rem; border-top: 3px solid var(--silver); }
+.tredje .lv-block { height: 5.8rem; border-top: 3px solid var(--brons); }
+.forsta .lv-block b { color: var(--guld); }
+.andra .lv-block b { color: var(--silver); }
+.tredje .lv-block b { color: var(--brons); }
 @media (min-width: 1200px) {
   /* Prispallen fyller vänsterspaltens höjd på datorn */
   .live.slut [data-panel="pagar"] .lv-inner { height: 100%; }

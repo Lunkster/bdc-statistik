@@ -294,18 +294,18 @@ if ((await page.locator('.portratt img').count()) !== 1) fel.push('porträtt sak
 if ((await page.locator('#manadsgraf rect.stapel-a').count()) < 1 || (await page.locator('#manadsgraf rect.stapel-b').count()) < 1) fel.push('spelarsidan: staplar per månad saknas');
 if (!/\d{4}-\d{2}/.test(await page.locator('#manadsgraf rect.stapel-a >> nth=0').innerHTML())) fel.push('spelarsidan: månadsstapel saknar ÅÅÅÅ-MM');
 const stap = await page.evaluate(async () => {
-  const m = await import('./diagram.js?v=0.12.3');
+  const m = await import('./diagram.js?v=0.12.4');
   return m.manadsstaplar([{ manad: '2025-12', varden: [40.5, 52.25], text: '' }, { manad: '2026-01', varden: [45.75, null], text: '' }],
     [{ namn: 'A', klass: 'stapel-a' }, { namn: 'B', klass: 'stapel-b' }]);
 });
 const axlar = await page.evaluate(async () => {
-  const m = await import('./diagram.js?v=0.12.3');
+  const m = await import('./diagram.js?v=0.12.4');
   return [[40.5, 52.25, 45.75, 38.4], [44.1, 46.3], [30.2, 31, 33.9, 29.5, 35.1, 32.2], [18.5, 25.3, 21]].map((v) => {
     const yt = m.yAxelStaplar(v); return (Math.max(...v) - Math.min(...v)) / (yt.at(-1) - yt[0]);
   });
 });
 await page.evaluate(async () => {   // exempel med flera månader, för skärmbild
-  const m = await import('./diagram.js?v=0.12.3');
+  const m = await import('./diagram.js?v=0.12.4');
   const r = [['2026-01', 41.2, 47.9], ['2026-02', 43.8, 50.1], ['2026-03', 40.1, 46.0], ['2026-04', 45.5, 52.3], ['2026-05', 44.0, 49.2],
     ['2026-06', 46.8, 54.0], ['2026-07', 45.0, 51.0], ['2026-08', 42.9, 48.8], ['2026-09', 47.3, 53.6], ['2026-10', 48.1, 55.9], ['2026-11', 46.2, 52.0], ['2026-12', 47.0, 53.1]];
   const d = document.createElement('div'); d.id = 'exempelgraf'; d.className = 'kort graf-manad';
@@ -321,7 +321,7 @@ await page.evaluate(() => document.getElementById('exempelgraf').remove());
 if (axlar.some((a) => a < 0.5 || a > 0.7)) fel.push('månadsstaplar: variationen ska ta 50–70 % av y-axeln: ' + axlar.map((a) => Math.round(a * 100)).join(', '));
 if ((stap.match(/<rect/g) ?? []).length !== 3 || !stap.includes('>2025<') || !stap.includes('>2026<') || !stap.includes('>dec<') || !stap.includes('2025-12 · B: 52,25')) fel.push('månadsstaplar: fel innehåll');
 const formtest = await page.evaluate(async () => {
-  const f = await import('./form.js?v=0.12.3');
+  const f = await import('./form.js?v=0.12.4');
   const idag = Date.parse('2026-11-23T12:00:00Z');
   const serie = (n, snitt, startdag) => Array.from({ length: n }, (_, i) => ({ datum: new Date(Date.parse(startdag) - i * 864e5).toISOString().slice(0, 10), starttid: null, poang: Math.round(snitt * 15 / 3), pilar: 15 }));
   const med = (nya, gamla) => [...serie(10, nya, '2026-11-20'), ...serie(30, gamla, '2026-10-01')];
@@ -638,6 +638,9 @@ const t2 = L.t_table_klar; const vantadPall = { etta: [namnFor(t2.at(-1)[0])], t
   trea: t2.at(-3).filter((x) => x && !t2.at(-2).includes(x)).map(namnFor) };
 if (JSON.stringify(pall) !== JSON.stringify(vantadPall)) fel.push('live: prispallen ' + JSON.stringify(pall) + ' ≠ ' + JSON.stringify(vantadPall));
 if ((await page.locator('#lv-rubrik-pagar').textContent()) !== 'Prispall') fel.push('live: rubriken ska vara Prispall');
+if (await page.locator('.lv-prispall a').count()) fel.push('live: namnen på pallen ska inte vara länkar');
+const fargEtta = await page.locator('.lv-plats.forsta .lv-pall-namn').evaluate((e) => getComputedStyle(e).color);
+if (fargEtta !== 'rgb(232, 194, 90)') fel.push('live: ettans namn ska vara guld: ' + fargEtta);
 const rull2 = await page.evaluate(() => document.documentElement.scrollHeight > innerHeight);
 if (rull2) fel.push('live: sidan rullar med prispallen');
 await kontroll('7g-live-prispall');
