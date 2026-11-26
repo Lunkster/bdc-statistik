@@ -6,9 +6,9 @@
 // Hämtning (snålt mot n01): matchlistan var 5:e sekund (ett lätt anrop med updateTime per match),
 // hela matchen bara när den har ändrats, tävlingen (grupper, träd) när en match blir klar eller en
 // gång i minuten. Pausar när fliken inte syns; vid fel glesas hämtningen ut till som mest 1 minut.
-import { apiAlla, esc, fmt, spelarlank, datumTid } from './lib.js?v=0.12.0';
-import { grupper, slutspel, matchrad, fasFor } from './tavling.js?v=0.12.0';
-import { rakna, statistikHtml, legsHtml, protokollSida, koppla } from './protokoll.js?v=0.12.0';
+import { apiAlla, esc, fmt, spelarlank, datumTid } from './lib.js?v=0.12.1';
+import { grupper, slutspel, matchrad, fasFor } from './tavling.js?v=0.12.1';
+import { rakna, statistikHtml, legsHtml, protokollSida, koppla } from './protokoll.js?v=0.12.1';
 
 const N01 = 'https://api.n01darts.com/api/v1';
 export const INTERVALL = 5000;
@@ -46,13 +46,16 @@ export function kortTitel(titel) {
   return m ? `${serie} omg ${Number(m[1])}` : serie;
 }
 
-// Klubbens tävlingar i n01, nyast först. Pågående = inte avslutad (status 40) och med datum från i förrgår till i morgon.
+// Klubbens tävlingar i n01, nyast först. Pågående = inte avslutad (status 40; 30 = pågår, bekräftat 2026-11-26)
+// och skapad eller daterad från i förrgår till i morgon. Arrangören sätter inte alltid datum (t_date = 0, t.ex. Torsdagscup
+// omg 10), därför sorteras på createTime och tiden tas från t_date om det finns, annars createTime.
+export const tavlingTid = (t) => (t.t_date > 0 ? t.t_date : t.createTime ?? 0);
 async function klubbensTavlingar() {
-  const j = await n01('tournament/list?keyword=Bankeryd&fields=tdid,title,status,t_date,updateTime&sort=t_date&order=desc&count=30');
+  const j = await n01('tournament/list?keyword=Bankeryd&fields=tdid,title,status,t_date,createTime,updateTime&sort=createTime&order=desc&count=30');
   const nu = Date.now() / 1000;
   const alla = (j.list ?? []).filter((t) => /bankeryd/i.test(t.title));
   return {
-    pagaende: alla.filter((t) => t.status !== 40 && t.t_date > nu - 2 * 86400 && t.t_date < nu + 86400),
+    pagaende: alla.filter((t) => t.status !== 40 && tavlingTid(t) > nu - 2 * 86400 && tavlingTid(t) < nu + 86400),
     senaste: alla.filter((t) => t.status === 40).slice(0, 3),
   };
 }
@@ -372,7 +375,7 @@ export async function visaLive(app, tdidArg, { publik = false } = {}) {
 // Ingen eller flera pågående tävlingar: välj en
 function visaVal(app, { pagaende, senaste }) {
   const rad = (t) => `<a class="tavlingsrad" href="#/live/${encodeURIComponent(t.tdid)}">
-      <span class="datum">${esc(datumTid(new Date(t.t_date * 1000).toISOString()).slice(0, 10))}</span>
+      <span class="datum">${esc(datumTid(new Date(tavlingTid(t) * 1000).toISOString()).slice(0, 10))}</span>
       <span class="namn">${esc(kortTitel(t.title))}</span><span class="muted antal">${t.status === 40 ? 'avslutad' : 'pågår'}</span><span></span></a>`;
   app.innerHTML = `
     <h1>Live</h1>

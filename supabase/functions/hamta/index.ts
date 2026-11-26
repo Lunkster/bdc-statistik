@@ -122,7 +122,10 @@ async function hamtaTurnering(tdid: string, slut: number, rakna: { matcher: numb
   const { entry_list, ...doc } = t;
   const { serie, omgang } = tolkaTitel(t.title);
   await ok(await db.from("turnering").upsert({
-    tdid, titel: t.title, datum: svensktDatum(t.t_date), starttid: t.t_date ? new Date(t.t_date * 1000).toISOString() : null,
+    // Arrangören sätter inte alltid datum (t_date = 0, Torsdagscup omg 10 2026-11-26) – då gäller när tävlingen skapades,
+    // annars får den inget datum och kommer inte med i cupen (cuperna väljer tävlingar på datum)
+    tdid, titel: t.title, datum: svensktDatum(t.t_date || t.createTime),
+    starttid: (t.t_date || t.createTime) ? new Date((t.t_date || t.createTime) * 1000).toISOString() : null,
     serie, omgang, status: t.status, startpoang: startpoang(t), hamtad: new Date().toISOString(), data: doc,
     // n01_uppdaterad sätts först när allt är hämtat
   }), "turnering");
