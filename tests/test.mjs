@@ -120,7 +120,25 @@ await page.route('https://api.n01darts.com/api/v1/**', (route) => {
     { tdid: 't_ANNAN_003', title: 'Någon annan klubb', status: 20, t_date: nuSek, updateTime: 1 }] });
   if (vag === 'tournament/get') return svar({ tournament: L.turnering });
   if (vag === 'match/list') return svar({ list: Number(q.get('skip') ?? 0) > 0 ? [] : Object.values(L.matcher).map((m) => ({ mid: m.mid, tmid: m.tmid, startTime: m.startTime, endMatch: m.endMatch, updateTime: m.updateTime, statsData: m.statsData })) });
-  if (vag === 'match/get') return svar({ match: L.matcher[q.get('mid')] });
+  // Som n01: match/get har bara de legs som är klara (pågående leg står på startraden), match/live har det pågående leget
+  if (vag === 'match/get') {
+    const m = structuredClone(L.matcher[q.get('mid')]);
+    const cur = m.legData.at(-1);
+    if (m.endMatch !== 1 && cur && !cur.endFlag) cur.playerData = cur.playerData.map((r) => r.slice(0, 1));
+    return svar({ match: m });
+  }
+  if (vag === 'match/live') {
+    const m = L.matcher[q.get('mid')]; const tid = m.liveTid ?? m.updateTime;
+    if (q.get('since') && Number(q.get('since')) === tid) return svar({ changed: 0, mid: m.mid, updateTime: tid });
+    const nr = m.legData.length - 1; const l = m.legData[nr];
+    const throws = [];
+    [0, 1].forEach((p) => l.playerData[p].slice(1).forEach((r, i) => throws.push({ p, r: i + 1, score: r.score < 0 ? l.playerData[p][i].left : r.score, left: r.left, darts: r.score < 0 ? -r.score : 3, ...(r.score < 0 ? { finish: 1 } : {}) })));
+    throws.sort((a, b) => a.r - b.r || (a.p === l.first ? -1 : 1));
+    const stats = m.statsData.map((x) => ({ avg: x.allDarts ? Math.round(300 * x.allScore / x.allDarts) / 100 : 0, score: x.allScore, darts: x.allDarts }));
+    return svar({ changed: 1, mid: m.mid, updateTime: tid, end_match: m.endMatch, format: { limit_leg: m.limitLeg, start_score: m.startScore }, legs: m.statsData.map((x) => x.winLegs),
+      current_leg: nr, leg_count: nr + 1, players: m.statsData.map((x) => ({ name: x.name, tpid: x.tpid })), stats,
+      leg: { leg: nr, first: l.first, end: l.endFlag ? 1 : 0, winner: l.endFlag ? l.winner : null, start: l.playerData.map((r) => r[0].left), left: l.playerData.map((r) => r.at(-1).left), throws } });
+  }
   return route.fulfill({ status: 200, contentType: 'application/json', body: '{"result":-52,"error":"unknown endpoint"}' });
 });
 
@@ -276,18 +294,18 @@ if ((await page.locator('.portratt img').count()) !== 1) fel.push('porträtt sak
 if ((await page.locator('#manadsgraf rect.stapel-a').count()) < 1 || (await page.locator('#manadsgraf rect.stapel-b').count()) < 1) fel.push('spelarsidan: staplar per månad saknas');
 if (!/\d{4}-\d{2}/.test(await page.locator('#manadsgraf rect.stapel-a >> nth=0').innerHTML())) fel.push('spelarsidan: månadsstapel saknar ÅÅÅÅ-MM');
 const stap = await page.evaluate(async () => {
-  const m = await import('./diagram.js?v=0.12.1');
+  const m = await import('./diagram.js?v=0.12.2');
   return m.manadsstaplar([{ manad: '2025-12', varden: [40.5, 52.25], text: '' }, { manad: '2026-01', varden: [45.75, null], text: '' }],
     [{ namn: 'A', klass: 'stapel-a' }, { namn: 'B', klass: 'stapel-b' }]);
 });
 const axlar = await page.evaluate(async () => {
-  const m = await import('./diagram.js?v=0.12.1');
+  const m = await import('./diagram.js?v=0.12.2');
   return [[40.5, 52.25, 45.75, 38.4], [44.1, 46.3], [30.2, 31, 33.9, 29.5, 35.1, 32.2], [18.5, 25.3, 21]].map((v) => {
     const yt = m.yAxelStaplar(v); return (Math.max(...v) - Math.min(...v)) / (yt.at(-1) - yt[0]);
   });
 });
 await page.evaluate(async () => {   // exempel med flera månader, för skärmbild
-  const m = await import('./diagram.js?v=0.12.1');
+  const m = await import('./diagram.js?v=0.12.2');
   const r = [['2026-01', 41.2, 47.9], ['2026-02', 43.8, 50.1], ['2026-03', 40.1, 46.0], ['2026-04', 45.5, 52.3], ['2026-05', 44.0, 49.2],
     ['2026-06', 46.8, 54.0], ['2026-07', 45.0, 51.0], ['2026-08', 42.9, 48.8], ['2026-09', 47.3, 53.6], ['2026-10', 48.1, 55.9], ['2026-11', 46.2, 52.0], ['2026-12', 47.0, 53.1]];
   const d = document.createElement('div'); d.id = 'exempelgraf'; d.className = 'kort graf-manad';
@@ -303,7 +321,7 @@ await page.evaluate(() => document.getElementById('exempelgraf').remove());
 if (axlar.some((a) => a < 0.5 || a > 0.7)) fel.push('månadsstaplar: variationen ska ta 50–70 % av y-axeln: ' + axlar.map((a) => Math.round(a * 100)).join(', '));
 if ((stap.match(/<rect/g) ?? []).length !== 3 || !stap.includes('>2025<') || !stap.includes('>2026<') || !stap.includes('>dec<') || !stap.includes('2025-12 · B: 52,25')) fel.push('månadsstaplar: fel innehåll');
 const formtest = await page.evaluate(async () => {
-  const f = await import('./form.js?v=0.12.1');
+  const f = await import('./form.js?v=0.12.2');
   const idag = Date.parse('2026-11-23T12:00:00Z');
   const serie = (n, snitt, startdag) => Array.from({ length: n }, (_, i) => ({ datum: new Date(Date.parse(startdag) - i * 864e5).toISOString().slice(0, 10), starttid: null, poang: Math.round(snitt * 15 / 3), pilar: 15 }));
   const med = (nya, gamla) => [...serie(10, nya, '2026-11-20'), ...serie(30, gamla, '2026-10-01')];
@@ -535,12 +553,13 @@ if (!(await page.locator('.lv-klar >> nth=0').isVisible())) fel.push('live: avsl
 const [m1] = L.pagaende; const lm = L.matcher[m1]; const cur = lm.legData.at(-1);
 const s0 = cur.playerData[0].length <= cur.playerData[1].length ? 0 : 1;
 const kvar0 = cur.playerData[s0].at(-1).left;
-cur.playerData[s0].push({ score: 60, left: kvar0 - 60 }); lm.updateTime += 10;
+cur.playerData[s0].push({ score: 60, left: kvar0 - 60 }); lm.liveTid = Date.now();   // bara match/live ändras mitt i ett leg (som hos n01)
 const anropFore = n01anrop.length;
 await page.waitForFunction(([mid, v]) => document.querySelector(`.lv-tavla[data-mid="${mid}"]`)?.innerText.includes(String(v)), [m1, kvar0 - 60], { timeout: 12000 })
   .catch(() => fel.push('live: ny runda syns inte inom 12 s'));
 const getAnrop = n01anrop.slice(anropFore).filter((a) => a.startsWith('match/get'));
-if (getAnrop.some((a) => !a.endsWith(m1))) fel.push('live: hämtar oförändrade matcher ' + getAnrop.join(', '));
+if (getAnrop.length) fel.push('live: match/get ska inte hämtas mitt i ett leg ' + getAnrop.join(', '));
+if (!n01anrop.slice(anropFore).some((a) => a.startsWith('match/live'))) fel.push('live: match/live används inte');
 await page.click(`.lv-tavla[data-mid="${m1}"]`); await page.waitForSelector('#lv-modal:not([hidden]) .leg');
 if ((await page.locator('#lv-modal .leg').count()) !== 2) fel.push('live: protokollet ska visa två legs');
 if (!(await page.locator('#lv-modal .leg >> nth=0').innerText()).includes(String(kvar0 - 60))) fel.push('live: senaste leget ska stå först');

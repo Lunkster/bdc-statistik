@@ -4,11 +4,11 @@
 // rymmas på skärmen utan att sidan rullar – panelerna förminskas vid behov. På telefon rullar man.
 //
 // Hämtning (snålt mot n01): matchlistan var 5:e sekund (ett lätt anrop med updateTime per match),
-// hela matchen bara när den har ändrats, tävlingen (grupper, träd) när en match blir klar eller en
+// pågående leg med match/live (litet svar när inget ändrats), de sparade legen med match/get när ett leg blivit klart, tävlingen (grupper, träd) när en match blir klar eller en
 // gång i minuten. Pausar när fliken inte syns; vid fel glesas hämtningen ut till som mest 1 minut.
-import { apiAlla, esc, fmt, spelarlank, datumTid } from './lib.js?v=0.12.1';
-import { grupper, slutspel, matchrad, fasFor } from './tavling.js?v=0.12.1';
-import { rakna, statistikHtml, legsHtml, protokollSida, koppla } from './protokoll.js?v=0.12.1';
+import { apiAlla, esc, fmt, spelarlank, datumTid } from './lib.js?v=0.12.2';
+import { grupper, slutspel, matchrad, fasFor } from './tavling.js?v=0.12.2';
+import { rakna, statistikHtml, legsHtml, protokollSida, koppla } from './protokoll.js?v=0.12.2';
 
 const N01 = 'https://api.n01darts.com/api/v1';
 export const INTERVALL = 5000;
@@ -86,6 +86,24 @@ export function protokollUrN01(m) {
   return { legs, kast };
 }
 
+// n01 sparar matchen (match/get, match/list) först när ett leg är klart; det pågående leget finns bara i match/live
+// (v0.12.2, upptäckt under Torsdagscup omg 10). medLive lägger in det i matchen i samma form som legData,
+// så att resten av sidan (tavlorna, protokollet) inte behöver veta varifrån rundorna kom.
+export function medLive(arkiv, lv) {
+  if (!lv) return arkiv;
+  const d = structuredClone(arkiv ?? { mid: lv.mid, legData: [], statsData: [] });
+  const l = lv.leg;
+  if (l && Number.isInteger(lv.current_leg)) {
+    const rader = [0, 1].map((p) => [{ score: 0, left: l.start?.[p] ?? lv.format?.start_score ?? null },
+      ...(l.throws ?? []).filter((t) => t.p === p).map((t) => ({ score: t.finish ? -(t.darts ?? 3) : t.score, left: t.left }))]);
+    const leg = { first: l.first ?? 0, endFlag: l.end ? 1 : 0, winner: l.winner ?? null, middleForDiddle: l.middle_for_diddle ? 1 : 0, playerData: rader };
+    d.legData = [...(d.legData ?? []).slice(0, lv.current_leg), leg];
+  }
+  d.limitLeg ??= lv.format?.limit_leg;
+  d.startScore ??= lv.format?.start_score;
+  return d;
+}
+
 // Pågående leg för en match: rundorna per sida, kvar, och vem som kastar
 export function lage(d) {
   const legs = d?.legData ?? [];
@@ -138,7 +156,7 @@ export async function visaLive(app, tdidArg, { publik = false } = {}) {
   const perNamn = new Map(alias.map((a) => [a.n01_namn.trim().toLowerCase(), a.spelare_id]));
   const sid = (namn) => perNamn.get(String(namn ?? '').trim().toLowerCase()) ?? null;
 
-  const S = { t: null, tTid: 0, lista: new Map(), detalj: new Map(), intervall: INTERVALL, fel: '', senast: null, oppen: null, andra: lista.pagaende };
+  const S = { t: null, tTid: 0, lista: new Map(), arkiv: new Map(), live: new Map(), andrade: new Set(), detalj: new Map(), intervall: INTERVALL, fel: '', senast: null, oppen: null, andra: lista.pagaende };
 
   app.innerHTML = `
     <div class="live">
@@ -183,12 +201,13 @@ export async function visaLive(app, tdidArg, { publik = false } = {}) {
   // ---------- rader i samma form som vyn v_match, så att tavling.js kan rita grupper och träd ----------
   const rader = () => [...S.lista.values()].map((m) => {
     const [a, b] = m.statsData ?? [];
-    const snitt = (x) => (x?.allDarts ? (3 * x.allScore) / x.allDarts : null);
+    const lv = m.endMatch !== 1 ? S.live.get(m.mid) : null;   // pågående: legs och snitt ur match/live (färskare än listan)
+    const snitt = (x, i) => (lv?.stats?.[i]?.darts ? lv.stats[i].avg : x?.allDarts ? (3 * x.allScore) / x.allDarts : null);
     return {
       mid: m.mid, ...tolkaTmid(m.tmid, tdid), t_no: null, klar: m.endMatch === 1, uppdaterad: m.updateTime,
       starttid: m.startTime ? new Date(m.startTime * 1000).toISOString() : null,
-      tpid_a: a?.tpid ?? null, namn_a: (a?.name ?? '').trim() || '?', spelare_a: sid(a?.name), legs_a: a?.winLegs ?? 0, snitt_a: snitt(a),
-      tpid_b: b?.tpid ?? null, namn_b: (b?.name ?? '').trim() || null, spelare_b: sid(b?.name), legs_b: b?.winLegs ?? 0, snitt_b: snitt(b),
+      tpid_a: a?.tpid ?? null, namn_a: (a?.name ?? '').trim() || '?', spelare_a: sid(a?.name), legs_a: lv?.legs?.[0] ?? a?.winLegs ?? 0, snitt_a: snitt(a, 0),
+      tpid_b: b?.tpid ?? null, namn_b: (b?.name ?? '').trim() || null, spelare_b: sid(b?.name), legs_b: lv?.legs?.[1] ?? b?.winLegs ?? 0, snitt_b: snitt(b, 1),
     };
   });
 
@@ -284,7 +303,7 @@ export async function visaLive(app, tdidArg, { publik = false } = {}) {
     let d = S.detalj.get(mid);
     if (!d && hamta) {
       $('lv-modal-innehall').innerHTML = '<p class="muted">Hämtar matchen …</p>';
-      try { d = (await n01(`match/get?mid=${encodeURIComponent(mid)}`)).match; S.detalj.set(mid, d); } catch (e) { $('lv-modal-innehall').innerHTML = `<p class="fel">${esc(e.message)}</p>`; return; }
+      try { d = (await n01(`match/get?mid=${encodeURIComponent(mid)}`)).match; S.arkiv.set(mid, d); S.detalj.set(mid, d); } catch (e) { $('lv-modal-innehall').innerHTML = `<p class="fel">${esc(e.message)}</p>`; return; }
       if (S.oppen !== mid) return;
     }
     if (!d) return;
@@ -331,15 +350,26 @@ export async function visaLive(app, tdidArg, { publik = false } = {}) {
     }
     if (ny.length !== forut.size) { andrad = true; nyKlar = true; }
     S.lista = new Map(ny.map((m) => [m.mid, m]));
-    // Hela matchen för pågående matcher som ändrats (och den som visas i rutan)
+    // Sparade legs (match/get) för pågående matcher när ett leg blivit klart, och för den som visas i rutan
     const behov = ny.filter((m) => (m.endMatch !== 1 || nyssKlar(m) || m.mid === S.oppen || (forut.get(m.mid) && forut.get(m.mid).endMatch !== 1))
-      && S.detalj.get(m.mid)?.updateTime !== m.updateTime);
-    for (let i = 0; i < behov.length; i += 6) {
-      await Promise.all(behov.slice(i, i + 6).map(async (m) => {
-        const d = (await n01(`match/get?mid=${encodeURIComponent(m.mid)}`)).match;
-        if (d) S.detalj.set(m.mid, d);
-      }));
+      && S.arkiv.get(m.mid)?.updateTime !== m.updateTime);
+    const parallellt = async (lista, f) => { for (let i = 0; i < lista.length; i += 6) await Promise.all(lista.slice(i, i + 6).map(f)); };
+    await parallellt(behov, async (m) => {
+      const d = (await n01(`match/get?mid=${encodeURIComponent(m.mid)}`)).match;
+      if (d) { S.arkiv.set(m.mid, d); S.andrade.add(m.mid); }
+    });
+    // Pågående leg: match/live med since = förra svarets updateTime ger bara {changed: 0} när inget hänt
+    await parallellt(ny.filter((m) => m.endMatch !== 1), async (m) => {
+      const f = S.live.get(m.mid);
+      const j = await n01(`match/live?mid=${encodeURIComponent(m.mid)}${f?.updateTime ? `&since=${f.updateTime}` : ''}`);
+      if (j.changed === 0) return;
+      S.live.set(m.mid, j); S.andrade.add(m.mid); andrad = true;
+    });
+    for (const mid of S.andrade) {
+      const m = S.lista.get(mid);
+      S.detalj.set(mid, m?.endMatch === 1 ? S.arkiv.get(mid) : medLive(S.arkiv.get(mid), S.live.get(mid)));
     }
+    S.andrade.clear();
     if (nyKlar || !S.t || Date.now() - S.tTid > TURNERING_INTERVALL) {
       S.t = (await n01(`tournament/get?tdid=${encodeURIComponent(tdid)}`)).tournament;
       S.tTid = Date.now(); andrad = true;
