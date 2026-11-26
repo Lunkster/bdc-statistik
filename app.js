@@ -11,12 +11,13 @@ import { visaCuper, visaCup } from './cuper.js?v=0.12.0';
 import { visaSerien, visaLagmatch, visaDsMatch } from './serien.js?v=0.12.0';
 import { visaRekord } from './rekord.js?v=0.12.0';
 import { visaKarusellSida } from './karusell.js?v=0.12.0';
-import { visaLive } from './live.js?v=0.12.0';
+import { visaLive, liveRuta } from './live.js?v=0.12.0';
 
 const app = document.getElementById('app');
 
 function visaLogin(meddelande = '') {
   document.body.classList.add('utloggad');
+  document.getElementById('loggaut').hidden = true;
   app.innerHTML = `
     <form class="kort login" id="login">
       <img src="emblem.png?v=0.12.0" alt="Dart Club Bankeryd" class="emblem">
@@ -25,7 +26,9 @@ function visaLogin(meddelande = '') {
       <label class="rad"><input type="checkbox" name="admin"> Logga in som admin</label>
       <button class="btn">Logga in</button>
       <p class="fel" role="alert">${esc(meddelande)}</p>
-    </form>`;
+    </form>
+    <div id="login-live" class="login-live"></div>`;
+  liveRuta().then((h) => { const el = document.getElementById('login-live'); if (el) el.innerHTML = h; }).catch(() => {});
   document.getElementById('login').addEventListener('submit', async (e) => {
     e.preventDefault();
     const f = e.target;
@@ -38,7 +41,21 @@ function visaLogin(meddelande = '') {
 const vyNamn = () => (location.hash || '#/').split('/')[1] ?? '';
 
 async function route() {
-  if (!isLoggedIn()) return visaLogin();
+  if (!isLoggedIn()) {
+    // Liveläget går att se utan inloggning (v0.12.0); allt annat kräver klubbkoden
+    const [, v, a] = (location.hash || '#/').split('/');
+    if (v !== 'live') {
+      document.body.classList.remove('live');
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      return visaLogin();
+    }
+    document.body.classList.remove('tv');
+    document.body.classList.add('utloggad');
+    document.getElementById('loggaut').hidden = true;
+    app.setAttribute('aria-live', 'off');
+    try { return await visaLive(app, a ? decodeURIComponent(a) : null, { publik: true }); }
+    catch (e) { app.innerHTML = `<p class="fel">Något gick fel: ${esc(e.message)}</p>`; return; }
+  }
   document.body.classList.remove('utloggad', 'tv', 'live');
   if (document.fullscreenElement && vyNamn() !== 'live') document.exitFullscreen().catch(() => {});   // lämnar liveläget
   document.title = 'BDC Statistik';

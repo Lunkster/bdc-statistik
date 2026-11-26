@@ -478,6 +478,10 @@ body.tv main { max-width: none; }
 .lv-legs { text-align: center; background: var(--yta2); border-radius: 6px; padding: .05rem 0; }
 .lv-kvar { text-align: right; font-size: 1.45rem; line-height: 1.1; color: var(--text); }
 .lv-spelare.kastar .lv-kvar { color: var(--mint); }
+.lv-tavla.klar { opacity: .8; border-style: dashed; }
+.lv-tavla.klar .lv-spelare.vann .lv-legs { font-weight: 800; color: var(--mint); }
+.lv-tavla.klar .lv-spelare.vann .lv-namn a { font-weight: 800; color: var(--mint); }
+.lv-klar-etikett { margin-left: .3rem; background: var(--mint); color: var(--bg); border-color: var(--mint); font-weight: 700; }
 .lv-klar { display: grid; grid-template-columns: 6.8rem minmax(0, 1fr); gap: .6rem; align-items: center; padding: .3rem 0; border-top: 1px solid var(--linje); }
 .lv-klar:first-child { border-top: 0; }
 .lv-klar-info { display: flex; flex-direction: column; line-height: 1.15; font-size: .85rem; min-width: 0; }
@@ -521,7 +525,11 @@ body.tv main { max-width: none; }
   .lv-tavlor { grid-template-columns: 1fr; }
 }
 @media (min-width: 1600px) { .lv-tavlor { grid-template-columns: repeat(auto-fill, minmax(21rem, 1fr)); } }
-@media (max-width: 1199px) { .lv-knappar { display: none; } }
+@media (max-width: 1199px) {
+  .lv-knappar { display: none; }
+  body.utloggad .lv-knappar { display: flex; margin-left: auto; }   /* utan inloggning: ✕ leder till inloggningen */
+  body.utloggad #lv-helskarm { display: none; }
+}
 @media (max-width: 560px) {
   .lv-klar { grid-template-columns: 5.6rem minmax(0, 1fr); gap: .4rem; }
   .lv-spelare { grid-template-columns: minmax(0, 1fr) 1.8rem 2.8rem; }
@@ -532,3 +540,13 @@ body.tv main { max-width: none; }
 .tr-match.pagar .tr-poang { color: var(--fel); }
 .live [data-panel="resultat"] > h2 { display: none; }
 .live .trad-rulla + p, .live p.muted.liten:has(+ .trad-rulla) { display: none; }
+
+/* Liveruta på startsidan och inloggningssidan (v0.12.0) */
+.liveruta { display: grid; gap: .5rem; margin: 0 0 1rem; }
+.lv-ruta { display: flex; align-items: center; gap: .7rem; color: var(--text); border-color: var(--fel); }
+.lv-ruta:hover { text-decoration: none; background: var(--yta2); }
+.lv-ruta b { color: var(--fel); text-transform: uppercase; letter-spacing: .04em; }
+.lv-ruta-pil { margin-left: auto; color: var(--mint); font-weight: 700; white-space: nowrap; }
+.login-live { width: min(100%, 380px); margin: 1rem auto 0; }
+.login-live:empty { display: none; }
+.lv-namnlos { color: var(--text); }

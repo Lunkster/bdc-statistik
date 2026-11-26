@@ -16,6 +16,9 @@ const MAX_INTERVALL = 60_000;
 const TURNERING_INTERVALL = 60_000;
 const DATOR = '(min-width: 1200px)';
 const MATCHFALT = 'mid,tmid,startTime,endMatch,updateTime,statsData';
+export const KVAR_KLAR = 5 * 60_000;   // en avslutad match ligger kvar bland de pågående i 5 minuter (önskemål Henrik 2026-11-26)
+// Klar alldeles nyss? updateTime (ms) är när matchen senast ändrades i n01, för en klar match alltså när den avgjordes
+const nyssKlar = (m, nu = Date.now()) => m.endMatch === 1 && nu - Number(m.updateTime ?? 0) < KVAR_KLAR;
 
 async function n01(vag) {
   const r = await fetch(`${N01}/${vag}`);
@@ -104,7 +107,21 @@ export function lage(d) {
 let korning = 0;   // varje visning får ett nummer; gamla hämtslingor slutar när numret byts
 let passaLyssnare = null;
 
-export async function visaLive(app, tdidArg) {
+// Utan inloggning (v0.12.0, önskemål Henrik 2026-11-26): allt syns, men namnen länkar inte till spelarsidorna
+// (de kräver inloggning) och kopplingen n01-namn → spelare hämtas inte. Datan är ändå publik hos n01.
+const avlanka = (el) => el.querySelectorAll('a[href^="#/spelare/"], a[href^="#/namn/"]').forEach((a) => {
+  const s = document.createElement('span'); s.className = 'lv-namnlos'; s.textContent = a.textContent; a.replaceWith(s);
+});
+
+// Ruta på startsidan och inloggningssidan när en klubbtävling pågår
+export async function liveRuta() {
+  const { pagaende } = await klubbensTavlingar();
+  if (!pagaende.length) return '';
+  return `<div class="liveruta">${pagaende.map((t) => `<a class="kort lv-ruta" href="#/live/${encodeURIComponent(t.tdid)}">
+    <span class="lv-prick"></span><span><b>Live nu</b> · ${esc(kortTitel(t.title))}</span><span class="lv-ruta-pil">Följ →</span></a>`).join('')}</div>`;
+}
+
+export async function visaLive(app, tdidArg, { publik = false } = {}) {
   const min = ++korning;
   const aktuell = () => min === korning && location.hash.startsWith('#/live');
   const lista = await klubbensTavlingar();
@@ -114,7 +131,7 @@ export async function visaLive(app, tdidArg) {
 
   document.body.classList.add('live');
   app.setAttribute('aria-live', 'off');   // uppdateras var 5:e sekund – ska inte läsas upp hela tiden
-  const alias = await apiAlla('alias?tdid=is.null&select=id,n01_namn,spelare_id&order=id').catch(() => []);
+  const alias = publik ? [] : await apiAlla('alias?tdid=is.null&select=id,n01_namn,spelare_id&order=id').catch(() => []);
   const perNamn = new Map(alias.map((a) => [a.n01_namn.trim().toLowerCase(), a.spelare_id]));
   const sid = (namn) => perNamn.get(String(namn ?? '').trim().toLowerCase()) ?? null;
 
@@ -128,7 +145,7 @@ export async function visaLive(app, tdidArg) {
         <span class="lv-lankar" id="lv-lankar"></span>
         <span class="lv-knappar">
           <button type="button" class="lv-knapp" id="lv-helskarm" title="Helskärm (F11)" aria-label="Helskärm">⛶</button>
-          <a class="lv-knapp lv-avsluta" href="#/" title="Lämna liveläget" aria-label="Lämna liveläget">✕</a>
+          <a class="lv-knapp lv-avsluta" href="#/" title="${publik ? 'Till inloggningen' : 'Lämna liveläget'}" aria-label="Lämna liveläget">✕</a>
         </span>
       </div>
       <div class="lv-grid">
@@ -175,11 +192,13 @@ export async function visaLive(app, tdidArg) {
   const tavla = (r, alla) => {
     const d = S.detalj.get(r.mid);
     const l = lage(d);
+    if (r.klar) l.kastar = null;
     const fas = fasFor(r, alla, S.t);
     const spelare = [['a', 0], ['b', 1]].map(([x, s]) => {
       const sd = l.sidor[s];
       const chips = sd.besok.slice(-9).map((b) => `<span class="lv-runda${b.ut ? ' ut' : b.poang === 180 ? ' max' : b.poang >= 100 ? ' hog' : ''}"${b.ut ? ` title="Utgång med ${b.pilar} pilar"` : ''}>${b.poang}</span>`).join('');
-      return `<div class="lv-spelare${l.kastar === s ? ' kastar' : ''}">
+      const vann = r.klar && r[`legs_${x}`] > r[`legs_${x === 'a' ? 'b' : 'a'}`];
+      return `<div class="lv-spelare${l.kastar === s ? ' kastar' : ''}${vann ? ' vann' : ''}">
         <span class="lv-namn">${l.kastar === s ? '<span class="lv-pil" title="Kastar">▶</span>' : ''}${r[`namn_${x}`] ? spelarlank(r[`namn_${x}`], r[`spelare_${x}`]) : '–'}
           <small class="muted">${fmt(r[`snitt_${x}`], 1)}</small></span>
         <span class="lv-rundor">${sd.besok.length > 9 ? '<span class="muted">…</span>' : ''}${chips}</span>
@@ -187,8 +206,8 @@ export async function visaLive(app, tdidArg) {
         <b class="lv-kvar" title="Kvar">${sd.kvar ?? ''}</b>
       </div>`;
     }).join('');
-    return `<div class="kort lv-tavla" data-mid="${esc(r.mid)}" tabindex="0" title="Visa hela matchen">
-      <div class="lv-fas"><span>${esc(fas)}</span><span class="muted">${d ? `Leg ${l.legNr}${d.limitLeg ? ` · först till ${d.limitLeg}` : ''}` : ''}</span></div>
+    return `<div class="kort lv-tavla${r.klar ? ' klar' : ''}" data-mid="${esc(r.mid)}" tabindex="0" title="Visa hela matchen">
+      <div class="lv-fas"><span>${esc(fas)}${r.klar ? ' <span class="etikett lv-klar-etikett">Klar</span>' : ''}</span><span class="muted">${d ? `Leg ${l.legNr}${d.limitLeg ? ` · först till ${d.limitLeg}` : ''}` : ''}</span></div>
       ${spelare}</div>`;
   };
 
@@ -199,13 +218,20 @@ export async function visaLive(app, tdidArg) {
       document.title = `Live · ${kortTitel(t.title)}`;
       const andra = S.andra.filter((x) => x.tdid !== tdid);
       $('lv-lankar').innerHTML = `${andra.map((x) => `<a class="chip" href="#/live/${encodeURIComponent(x.tdid)}">${esc(kortTitel(x.title))}</a>`).join('')}
-        ${t.status === 40 ? `<a class="chip" href="#/tavling/${encodeURIComponent(tdid)}">Statistiksidan →</a>` : ''}
+        ${t.status === 40 && !publik ? `<a class="chip" href="#/tavling/${encodeURIComponent(tdid)}">Statistiksidan →</a>` : ''}
         <a href="https://n01darts.com/n01/tournament/comp.php?id=${encodeURIComponent(tdid)}" target="_blank" rel="noopener">n01 ↗</a>`;
     }
     const alla = rader();
-    const pagar = alla.filter((r) => !r.klar).sort((a, b) => (a.starttid ?? '').localeCompare(b.starttid ?? ''));
-    const klara = alla.filter((r) => r.klar).sort((a, b) => (b.uppdaterad ?? 0) - (a.uppdaterad ?? 0));
-    $('lv-antal-pagar').textContent = pagar.length ? `(${pagar.length})` : '';
+    // Ordning (önskemål Henrik 2026-11-26): pågående med senast startade överst, därunder de nyss avslutade
+    // (senast avgjorda först), som ligger kvar i 5 minuter innan de flyttar till Avslutade
+    const nu = Date.now();
+    const kvarIdag = (r) => r.klar && nyssKlar(S.lista.get(r.mid), nu);
+    const igang = alla.filter((r) => !r.klar).sort((a, b) => (b.starttid ?? '').localeCompare(a.starttid ?? ''));
+    const nyss = alla.filter(kvarIdag).sort((a, b) => (b.uppdaterad ?? 0) - (a.uppdaterad ?? 0));
+    const pagar = [...igang, ...nyss];
+    const klara = alla.filter((r) => r.klar && !kvarIdag(r)).sort((a, b) => (b.uppdaterad ?? 0) - (a.uppdaterad ?? 0));
+    S.visadeNyss = nyss.map((r) => r.mid).join();
+    $('lv-antal-pagar').textContent = igang.length ? `(${igang.length})` : '';
     $('lv-antal-klara').textContent = klara.length ? `(${klara.length})` : '';
     $('lv-pagar').innerHTML = pagar.length ? `<div class="lv-tavlor">${pagar.map((r) => tavla(r, alla)).join('')}</div>`
       : `<p class="muted">${t?.status === 40 ? 'Tävlingen är avslutad.' : 'Ingen match pågår just nu.'}</p>`;
@@ -217,6 +243,7 @@ export async function visaLive(app, tdidArg) {
       const html = `${slutspel(alla, t, perTpid)}${grupper(t, perTpid, alla)}`;
       $('lv-resultat').innerHTML = html || '<p class="muted">Ingen lottning än.</p>';
     }
+    if (publik) avlanka(app);
     if (S.oppen) ritaModal(false);
     passa();
   };
@@ -274,6 +301,7 @@ export async function visaLive(app, tdidArg) {
         legsHtml([...legs].reverse(), kast, (s) => namn(s === 0 ? a : b)), ' Senaste leget står först.')}`;
     if (oppnaDetaljer) $('lv-modal-innehall').querySelector('.matchstat')?.classList.add('oppen');
     koppla($('lv-modal-innehall'));
+    if (publik) avlanka($('lv-modal-innehall'));
   }
   const stang = () => { S.oppen = null; $('lv-modal').hidden = true; };
   app.addEventListener('click', (e) => {
@@ -301,7 +329,7 @@ export async function visaLive(app, tdidArg) {
     if (ny.length !== forut.size) { andrad = true; nyKlar = true; }
     S.lista = new Map(ny.map((m) => [m.mid, m]));
     // Hela matchen för pågående matcher som ändrats (och den som visas i rutan)
-    const behov = ny.filter((m) => (m.endMatch !== 1 || m.mid === S.oppen || (forut.get(m.mid) && forut.get(m.mid).endMatch !== 1))
+    const behov = ny.filter((m) => (m.endMatch !== 1 || nyssKlar(m) || m.mid === S.oppen || (forut.get(m.mid) && forut.get(m.mid).endMatch !== 1))
       && S.detalj.get(m.mid)?.updateTime !== m.updateTime);
     for (let i = 0; i < behov.length; i += 6) {
       await Promise.all(behov.slice(i, i + 6).map(async (m) => {
@@ -315,7 +343,9 @@ export async function visaLive(app, tdidArg) {
     }
     if (Date.now() - (S.andraTid ?? Date.now()) > TURNERING_INTERVALL) { S.andra = (await klubbensTavlingar()).pagaende; }
     S.andraTid ??= Date.now();
-    if (andrad) rita();
+    // En nyss avslutad match som passerat 5 minuter flyttas även om inget annat ändrats
+    const nyssNu = [...S.lista.values()].filter((m) => nyssKlar(m)).map((m) => m.mid);
+    if (andrad || nyssNu.length !== (S.visadeNyss ? S.visadeNyss.split(',').length : 0)) rita();
   }
 
   const vanta = (ms) => new Promise((ok) => {
@@ -331,7 +361,8 @@ export async function visaLive(app, tdidArg) {
         catch (e) { S.fel = e.message || 'n01 svarar inte'; S.intervall = Math.min(S.intervall * 2, MAX_INTERVALL); }
         if (!aktuell()) return;
         status();
-        if (S.t?.status === 40 && !S.fel && ![...S.lista.values()].some((m) => m.endMatch !== 1)) return;   // avslutad: ingen mer hämtning
+        // avslutad: ingen mer hämtning när inget pågår och ingen nyss avslutad match står kvar
+        if (S.t?.status === 40 && !S.fel && ![...S.lista.values()].some((m) => m.endMatch !== 1 || nyssKlar(m))) return;
       }
       await vanta(S.intervall);
     }

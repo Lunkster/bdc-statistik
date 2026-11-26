@@ -2,6 +2,7 @@
 // Tävlingar (#/tavlingar) är tävlingslistan som förut, utan karusell.
 import { api, esc } from './lib.js?v=0.12.0';
 import { visaKarusell } from './karusell.js?v=0.12.0';
+import { liveRuta } from './live.js?v=0.12.0';
 
 export async function visaStart(app) {
   const [senaste] = await api('v_turnering?select=tdid,titel,datum,serie,omgang,vinnare&order=datum.desc,tdid.desc&limit=1').catch(() => []);
@@ -17,6 +18,8 @@ export async function visaStart(app) {
           <span class="muted">${esc(senaste.datum ?? '')}${senaste.vinnare ? ` · 🏆 ${esc(senaste.vinnare)}` : ''}</span></p>` : ''}
       </div>
     </section>
+    <div id="startlive"></div>
     <div id="karusell"></div>`;
+  liveRuta().then((h) => { const el = app.querySelector('#startlive'); if (el) el.innerHTML = h; }).catch(() => {});   // pågående tävling (v0.12.0)
   await visaKarusell(app.querySelector('#karusell')).catch(() => {});
 }

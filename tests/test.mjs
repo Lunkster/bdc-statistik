@@ -547,9 +547,25 @@ if (!(await page.locator('#lv-modal .leg >> nth=0').innerText()).includes(String
 await kontroll('7b-live-match');
 await page.keyboard.press('Escape');
 if (await page.locator('#lv-modal').isVisible()) fel.push('live: Esc stänger inte rutan');
-lm.endMatch = 1; lm.updateTime += 10;
-await page.waitForFunction(() => document.querySelectorAll('.lv-tavla').length === 1, null, { timeout: 12000 }).catch(() => fel.push('live: klar match flyttas inte'));
+// Ordningen: senast startade pågående match överst
+const starter = await page.locator('.lv-tavla').evaluateAll((t) => t.map((x) => x.dataset.mid));
+const vantat = [...L.pagaende].sort((a, b) => L.matcher[b].startTime - L.matcher[a].startTime);
+if (starter.join() !== vantat.join()) fel.push('live: senast startade match ska stå överst');
+// Klar match: ligger kvar 5 minuter längst ned bland de pågående, markerad Klar, sedan till Avslutade
+const lm2 = L.matcher[L.pagaende.find((x) => x !== m1)];
+lm.endMatch = 1; lm.updateTime = Date.now();
+await page.waitForSelector(`.lv-tavla.klar[data-mid="${m1}"]`, { timeout: 12000 }).catch(() => fel.push('live: klar match markeras inte Klar'));
+const ordning2 = await page.locator('.lv-tavla').evaluateAll((t) => t.map((x) => x.dataset.mid));
+if (ordning2.at(-1) !== m1 || ordning2.length !== 2) fel.push('live: nyss klar match ska stå sist bland de pågående ' + ordning2);
+if ((await page.locator('.lv-klar').count()) !== 22) fel.push('live: nyss klar match ska inte stå bland avslutade än');
+if (!(await page.locator(`.lv-tavla[data-mid="${m1}"] .lv-spelare.vann`).count())) fel.push('live: vinnaren markeras inte');
+if (await page.locator(`.lv-tavla[data-mid="${m1}"] .lv-pil`).count()) fel.push('live: ingen kastar i en klar match');
+if ((await page.locator('#lv-antal-pagar').innerText()) !== '(1)') fel.push('live: antalet pågående ska inte räkna den klara');
+await page.screenshot({ path: '/tmp/bdc-7d-live-nyss-klar.png' });
+lm.updateTime = Date.now() - 6 * 60_000;   // 6 minuter sedan
+await page.waitForFunction(() => document.querySelectorAll('.lv-tavla').length === 1, null, { timeout: 12000 }).catch(() => fel.push('live: klar match flyttas inte efter 5 minuter'));
 if ((await page.locator('.lv-klar').count()) !== 23) fel.push('live: klar match ska stå bland avslutade');
+if (!lm2) fel.push('live: testdata');
 await page.click('.lv-klar a.resultat >> nth=0'); await page.waitForSelector('#lv-modal:not([hidden]) .leg');
 if (!page.url().endsWith('#/live')) fel.push('live: resultatlänken ska öppna rutan, inte lämna sidan');
 await page.click('.lv-stang');
@@ -565,10 +581,31 @@ await page.goto(B + '#/live/' + L.tdid); await page.waitForSelector('.lv-tavla')
 const mobilBred = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
 if (mobilBred) fel.push('live: för bred på telefon ' + await page.evaluate(() => [...document.querySelectorAll('main *')].filter((e) => e.getBoundingClientRect().right > innerWidth + 1).slice(0, 6).map((e) => e.className || e.tagName).join(' | ')));
 await kontroll('7c-live-mobil');
+// Utan inloggning (v0.12.0): rutan på inloggningssidan leder till liveläget, namnen länkar inte
+await page.goto(B + '#/loggaut'); await page.waitForSelector('#login');
+await page.waitForSelector('.login-live .lv-ruta', { timeout: 8000 }).catch(() => fel.push('live: rutan saknas på inloggningssidan'));
+await kontroll('7e-login-live');
+await page.click('.login-live .lv-ruta'); await page.waitForSelector('.lv-tavla');
+if (await page.locator('#login').count()) fel.push('live: kräver inloggning');
+if (await page.locator('.live a[href^="#/spelare/"], .live a[href^="#/namn/"]').count()) fel.push('live: namnen ska inte länka utan inloggning');
+if (!(await page.locator('.lv-namnlos').count())) fel.push('live: namnen saknas utan inloggning');
+if (await page.locator('.topbar').isVisible()) fel.push('live: menyn ska inte synas utan inloggning');
+if (!(await page.locator('.lv-avsluta').isVisible())) fel.push('live: ✕ saknas på telefon utan inloggning');
+await page.click('.lv-klar a.resultat >> nth=0'); await page.waitForSelector('#lv-modal:not([hidden]) .leg');
+if (await page.locator('#lv-modal a[href^="#/spelare/"], #lv-modal a[href^="#/namn/"]').count()) fel.push('live: protokollet länkar namn utan inloggning');
+await page.click('.lv-stang');
+await kontroll('7f-live-publik');
+await page.goto(B + '#/tavlingar'); await page.waitForSelector('#login');
+if (await page.evaluate(() => document.body.classList.contains('live'))) fel.push('live: klassen live ligger kvar på inloggningssidan');
+await page.fill('input[name=kod]', 'rattkod'); await page.click('button.btn'); await page.waitForSelector('.tavlingsrad');
+await page.goto(B + '#/'); await page.waitForSelector('.valkommen');
+await page.waitForSelector('#startlive .lv-ruta', { timeout: 8000 }).catch(() => fel.push('live: rutan saknas på startsidan'));
 // Ingen pågående: listan med senast avslutade
 L.turnering.status = 40; Object.values(L.matcher).forEach((m) => { m.endMatch = 1; });
 await page.goto(B + '#/'); await page.waitForSelector('.valkommen');
 await page.goto(B + '#/live'); await page.waitForSelector('h1:text("Live")');
+await page.goto(B + '#/'); await page.waitForSelector('.valkommen'); await page.waitForTimeout(1500);
+if (await page.locator('#startlive .lv-ruta').count()) fel.push('live: rutan ska inte synas när inget pågår');
 
 await browser.close(); server.close();
 const riktiga = fel.filter((f) => !f.includes('400 (Bad Request)'));
