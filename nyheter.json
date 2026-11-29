@@ -1,5 +1,11 @@
 [
  {
+  "datum": "2026-11-29",
+  "punkter": [
+   "Liveläget: slutspelet och gruppspelet i mittspalten kan fällas ihop var för sig. Fäller du ihop slutspelet står grupperna i en smal kolumn, fäller du ihop grupperna får trädet hela höjden (v0.12.5)"
+  ]
+ },
+ {
   "datum": "2026-11-26",
   "punkter": [
    "När tävlingen är slut visar liveläget en prispall med segraren, finalisten och semifinalisterna. Spalterna med pågående och avslutade matcher kan fällas ihop (v0.12.3)",

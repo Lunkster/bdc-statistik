@@ -294,18 +294,18 @@ if ((await page.locator('.portratt img').count()) !== 1) fel.push('porträtt sak
 if ((await page.locator('#manadsgraf rect.stapel-a').count()) < 1 || (await page.locator('#manadsgraf rect.stapel-b').count()) < 1) fel.push('spelarsidan: staplar per månad saknas');
 if (!/\d{4}-\d{2}/.test(await page.locator('#manadsgraf rect.stapel-a >> nth=0').innerHTML())) fel.push('spelarsidan: månadsstapel saknar ÅÅÅÅ-MM');
 const stap = await page.evaluate(async () => {
-  const m = await import('./diagram.js?v=0.12.4');
+  const m = await import('./diagram.js?v=0.12.5');
   return m.manadsstaplar([{ manad: '2025-12', varden: [40.5, 52.25], text: '' }, { manad: '2026-01', varden: [45.75, null], text: '' }],
     [{ namn: 'A', klass: 'stapel-a' }, { namn: 'B', klass: 'stapel-b' }]);
 });
 const axlar = await page.evaluate(async () => {
-  const m = await import('./diagram.js?v=0.12.4');
+  const m = await import('./diagram.js?v=0.12.5');
   return [[40.5, 52.25, 45.75, 38.4], [44.1, 46.3], [30.2, 31, 33.9, 29.5, 35.1, 32.2], [18.5, 25.3, 21]].map((v) => {
     const yt = m.yAxelStaplar(v); return (Math.max(...v) - Math.min(...v)) / (yt.at(-1) - yt[0]);
   });
 });
 await page.evaluate(async () => {   // exempel med flera månader, för skärmbild
-  const m = await import('./diagram.js?v=0.12.4');
+  const m = await import('./diagram.js?v=0.12.5');
   const r = [['2026-01', 41.2, 47.9], ['2026-02', 43.8, 50.1], ['2026-03', 40.1, 46.0], ['2026-04', 45.5, 52.3], ['2026-05', 44.0, 49.2],
     ['2026-06', 46.8, 54.0], ['2026-07', 45.0, 51.0], ['2026-08', 42.9, 48.8], ['2026-09', 47.3, 53.6], ['2026-10', 48.1, 55.9], ['2026-11', 46.2, 52.0], ['2026-12', 47.0, 53.1]];
   const d = document.createElement('div'); d.id = 'exempelgraf'; d.className = 'kort graf-manad';
@@ -321,7 +321,7 @@ await page.evaluate(() => document.getElementById('exempelgraf').remove());
 if (axlar.some((a) => a < 0.5 || a > 0.7)) fel.push('månadsstaplar: variationen ska ta 50–70 % av y-axeln: ' + axlar.map((a) => Math.round(a * 100)).join(', '));
 if ((stap.match(/<rect/g) ?? []).length !== 3 || !stap.includes('>2025<') || !stap.includes('>2026<') || !stap.includes('>dec<') || !stap.includes('2025-12 · B: 52,25')) fel.push('månadsstaplar: fel innehåll');
 const formtest = await page.evaluate(async () => {
-  const f = await import('./form.js?v=0.12.4');
+  const f = await import('./form.js?v=0.12.5');
   const idag = Date.parse('2026-11-23T12:00:00Z');
   const serie = (n, snitt, startdag) => Array.from({ length: n }, (_, i) => ({ datum: new Date(Date.parse(startdag) - i * 864e5).toISOString().slice(0, 10), starttid: null, poang: Math.round(snitt * 15 / 3), pilar: 15 }));
   const med = (nya, gamla) => [...serie(10, nya, '2026-11-20'), ...serie(30, gamla, '2026-10-01')];
@@ -627,6 +627,27 @@ if (await page.locator('.lv-tavla >> nth=0').isVisible()) fel.push('live: vänst
 const mitten = (await page.locator('[data-panel="resultat"]').boundingBox()).width;
 if (mitten < 1000) fel.push('live: mittspalten breddas inte när vänsterspalten är hopfälld ' + mitten);
 await page.click('[data-fall="pagar"]');
+// Mittspalten (v0.12.5): slutspel och gruppspel fälls ihop var för sig
+const hojd = async (del) => (await page.locator(`[data-del="${del}"] .lv-kropp`).boundingBox())?.height ?? 0;
+const bredd2 = async () => (await page.locator('[data-panel="resultat"]').boundingBox()).width;
+const fore2 = { trad: await hojd('trad'), grupper: await hojd('grupper'), bredd: await bredd2() };
+if (!(fore2.trad > 200 && fore2.grupper > 150)) fel.push('live: slutspel och gruppspel ska båda synas ' + JSON.stringify(fore2));
+await page.click('[data-fall="grupper"]');
+if (await page.locator('[data-del="grupper"] .grupp >> nth=0').isVisible()) fel.push('live: gruppspelet fälls inte ihop');
+if ((await hojd('trad')) < fore2.trad + fore2.grupper - 60) fel.push('live: slutspelet tar inte hela höjden ' + await hojd('trad'));
+await page.click('[data-fall="grupper"]'); await page.click('[data-fall="trad"]');
+if (await page.locator('.live .tr-kol >> nth=0').isVisible()) fel.push('live: slutspelet fälls inte ihop');
+const kolumner = await page.locator('.live .grupper').evaluate((e) => getComputedStyle(e).gridTemplateColumns.split(' ').length);
+if (kolumner !== 1) fel.push('live: grupperna ska stå i en kolumn när slutspelet är hopfällt: ' + kolumner);
+if ((await bredd2()) > fore2.bredd - 50) fel.push('live: mittspalten smalnar inte när bara grupperna visas');
+await kontroll('7h-live-bara-grupper');
+await page.click('[data-fall="grupper"]');
+if ((await bredd2()) > 60) fel.push('live: mittspalten ska bli en smal list när båda är hopfällda ' + await bredd2());
+await page.reload(); await page.waitForSelector('.lv-tavla');
+if (!(await page.evaluate(() => document.querySelector('div.live').classList.contains('trad-dolda') && document.querySelector('div.live').classList.contains('grupper-dolda')))) fel.push('live: mittspaltens val minns inte ' + await page.evaluate(() => document.querySelector('div.live').className));
+if (await page.evaluate(() => document.documentElement.scrollHeight > innerHeight)) fel.push('live: sidan rullar med mittspalten hopfälld');
+await kontroll('7i-live-mitt-hopfalld');
+await page.click('[data-fall="trad"]'); await page.click('[data-fall="grupper"]');
 const tab = L.turnering.t_table; L.turnering.t_table = L.t_table_klar; L.turnering.status = 40;
 Object.values(L.matcher).forEach((m) => { m.endMatch = 1; m.updateTime = Date.now() - 3_600_000; });
 await page.goto(B + '#/'); await page.waitForSelector('.valkommen');

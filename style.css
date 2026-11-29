@@ -496,8 +496,17 @@ body.tv main { max-width: none; }
 .lv-fall { display: flex; align-items: center; justify-content: space-between; gap: .5rem; width: 100%; background: none; border: 0; padding: 0; color: inherit; font: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; text-align: left; }
 .lv-fall-pil { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 999px; background: var(--yta2); color: var(--mint); font-size: 1.2rem; transition: transform .15s; }
 .lv-fall:hover .lv-fall-pil { background: var(--rosa); color: #fff; }
-.klara-dolda [data-panel="klara"] .lv-kropp, .pagar-dolda [data-panel="pagar"] .lv-kropp { display: none; }
-.klara-dolda [data-fall="klara"] .lv-fall-pil, .pagar-dolda [data-fall="pagar"] .lv-fall-pil { transform: rotate(180deg); }
+.klara-dolda [data-panel="klara"] .lv-kropp, .pagar-dolda [data-panel="pagar"] .lv-kropp,
+.trad-dolda [data-del="trad"] .lv-kropp, .grupper-dolda [data-del="grupper"] .lv-kropp { display: none; }
+.klara-dolda [data-fall="klara"] .lv-fall-pil, .pagar-dolda [data-fall="pagar"] .lv-fall-pil,
+.trad-dolda [data-fall="trad"] .lv-fall-pil, .grupper-dolda [data-fall="grupper"] .lv-fall-pil { transform: rotate(180deg); }
+/* Mittspalten: slutspelet och gruppspelet var för sig; deras egna rubriker ersätter dem från tavling.js */
+.lv-del .lv-inner > h2:first-child { display: none; }
+.lv-del > h2 { margin: .6rem 0 .5rem; }
+.live .lv-del + .lv-del > h2 { margin-top: .8rem; }
+.lv-del .lv-fall-pil { transform: rotate(90deg); }
+.trad-dolda [data-fall="trad"] .lv-fall-pil, .grupper-dolda [data-fall="grupper"] .lv-fall-pil { transform: rotate(-90deg); }
+.trad-dolda .live .grupper, .live.trad-dolda .grupper { grid-template-columns: minmax(0, 1fr); }
 .live .gruppmatcher { display: none; }
 .live .grupper, .live .ronder { grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); }
 .live [data-panel="resultat"] h2:first-child { margin-top: 0; }
@@ -514,7 +523,19 @@ body.tv main { max-width: none; }
   body.live main { max-width: none; flex: 1; min-height: 0; display: flex; flex-direction: column; padding: .6rem 1rem .8rem; }
   .live { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   body.live .topbar { display: none; }   /* helskärmsläge direkt; ✕ leder ut */
-  .lv-grid { flex: 1; min-height: 0; grid-template-columns: var(--k1, minmax(0, 1.3fr)) minmax(0, 1.3fr) var(--k3, minmax(0, .95fr)); gap: .9rem; }
+  .lv-grid { flex: 1; min-height: 0; grid-template-columns: var(--k1, minmax(0, 1.3fr)) var(--k2, minmax(0, 1.3fr)) var(--k3, minmax(0, .95fr)); gap: .9rem; }
+  /* Mittspalten: två delar med var sin höjd; en hopfälld del blir bara sin rubrik och den andra tar resten */
+  [data-panel="resultat"] { gap: 0; }
+  .lv-del { display: flex; flex-direction: column; min-height: 0; flex: 1 1 0; }
+  .lv-del[data-del="trad"] { flex-grow: 1.35; }
+  .trad-dolda .lv-del[data-del="trad"], .grupper-dolda .lv-del[data-del="grupper"] { flex: 0 0 auto; }
+  .live.utan-grupper:not(.grupper-dolda) .lv-del[data-del="grupper"] { flex: 0 0 auto; }
+  .live.trad-dolda { --k2: minmax(0, .8fr); }          /* bara grupperna: en smal kolumn med grupperna under varandra */
+  .live.trad-dolda.grupper-dolda { --k2: 3rem; }        /* båda hopfällda: en smal list som de andra spalterna */
+  .trad-dolda.grupper-dolda [data-panel="resultat"] { padding: .5rem 0; align-items: center; justify-content: flex-start; gap: 1.2rem; }
+  .trad-dolda.grupper-dolda .lv-del > h2 { margin: 0; }
+  .trad-dolda.grupper-dolda .lv-del .lv-fall { flex-direction: column-reverse; justify-content: flex-end; gap: .6rem; }
+  .trad-dolda.grupper-dolda .lv-del .lv-fall-text { writing-mode: vertical-rl; transform: rotate(180deg); }
   .live.slut { --k1: minmax(0, 1.05fr); }
   .live.pagar-dolda { --k1: 3rem; }
   .live.klara-dolda { --k3: 3rem; }
@@ -540,7 +561,6 @@ body.tv main { max-width: none; }
 }
 .tr-match.pagar { border-color: var(--fel); box-shadow: 0 0 0 1px var(--fel); }
 .tr-match.pagar .tr-poang { color: var(--fel); }
-.live [data-panel="resultat"] > h2 { display: none; }
 .live .trad-rulla + p, .live p.muted.liten:has(+ .trad-rulla) { display: none; }
 
 /* Liveruta på startsidan och inloggningssidan (v0.12.0) */

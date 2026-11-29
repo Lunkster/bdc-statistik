@@ -6,9 +6,9 @@
 // Hämtning (snålt mot n01): matchlistan var 5:e sekund (ett lätt anrop med updateTime per match),
 // pågående leg med match/live (litet svar när inget ändrats), de sparade legen med match/get när ett leg blivit klart, tävlingen (grupper, träd) när en match blir klar eller en
 // gång i minuten. Pausar när fliken inte syns; vid fel glesas hämtningen ut till som mest 1 minut.
-import { apiAlla, esc, fmt, spelarlank, datumTid } from './lib.js?v=0.12.4';
-import { grupper, slutspel, matchrad, fasFor } from './tavling.js?v=0.12.4';
-import { rakna, statistikHtml, legsHtml, protokollSida, koppla } from './protokoll.js?v=0.12.4';
+import { apiAlla, esc, fmt, spelarlank, datumTid } from './lib.js?v=0.12.5';
+import { grupper, slutspel, matchrad, fasFor } from './tavling.js?v=0.12.5';
+import { rakna, statistikHtml, legsHtml, protokollSida, koppla } from './protokoll.js?v=0.12.5';
 
 const N01 = 'https://api.n01darts.com/api/v1';
 export const INTERVALL = 5000;
@@ -210,8 +210,13 @@ export async function visaLive(app, tdidArg, { publik = false } = {}) {
         <section class="lv-panel" data-panel="pagar"><h2><button type="button" class="lv-fall" data-fall="pagar" aria-expanded="true" title="Dölj eller visa spalten">
           <span class="lv-fall-text"><span id="lv-rubrik-pagar">Pågående matcher</span> <span class="muted" id="lv-antal-pagar"></span></span><span class="lv-fall-pil" aria-hidden="true">‹</span></button></h2>
           <div class="lv-kropp"><div class="lv-inner" id="lv-pagar"></div></div></section>
-        <section class="lv-panel" data-panel="resultat"><h2>Slutspel och gruppspel</h2>
-          <div class="lv-kropp"><div class="lv-inner" id="lv-resultat"></div></div></section>
+        <section class="lv-panel" data-panel="resultat">
+          <div class="lv-del" data-del="trad"><h2><button type="button" class="lv-fall" data-fall="trad" aria-expanded="true" title="Dölj eller visa slutspelet">
+            <span class="lv-fall-text">Slutspel</span><span class="lv-fall-pil" aria-hidden="true">‹</span></button></h2>
+            <div class="lv-kropp"><div class="lv-inner" id="lv-trad"></div></div></div>
+          <div class="lv-del" data-del="grupper"><h2><button type="button" class="lv-fall" data-fall="grupper" aria-expanded="true" title="Dölj eller visa gruppspelet">
+            <span class="lv-fall-text">Gruppspel</span><span class="lv-fall-pil" aria-hidden="true">‹</span></button></h2>
+            <div class="lv-kropp"><div class="lv-inner" id="lv-grupper"></div></div></div></section>
         <section class="lv-panel" data-panel="klara"><h2><button type="button" class="lv-fall" id="lv-fall" data-fall="klara" aria-expanded="true" title="Dölj eller visa de avslutade matcherna">
           <span class="lv-fall-text">Avslutade <span class="muted" id="lv-antal-klara"></span></span><span class="lv-fall-pil" aria-hidden="true">›</span></button></h2>
           <div class="lv-kropp"><div class="lv-inner" id="lv-klara"></div></div></section>
@@ -224,7 +229,8 @@ export async function visaLive(app, tdidArg, { publik = false } = {}) {
 
   // Avslutade matcher går att fälla ihop (v0.12.0, önskemål Henrik 2026-11-26); valet minns
   // Vänsterspalten (pågående / prispall) och Avslutade går att fälla ihop var för sig (önskemål Henrik 2026-11-26); valet minns
-  const SPALTER = ['pagar', 'klara'];
+  // Mittspalten har två delar, slutspelet och gruppspelet, som fälls ihop var för sig (önskemål 2026-11-29)
+  const SPALTER = ['pagar', 'trad', 'grupper', 'klara'];
   const fallIhop = (namn, dolda) => {
     app.querySelector('.live').classList.toggle(`${namn}-dolda`, dolda);
     app.querySelector(`.lv-fall[data-fall="${namn}"]`).setAttribute('aria-expanded', String(!dolda));
@@ -306,8 +312,10 @@ export async function visaLive(app, tdidArg, { publik = false } = {}) {
       : '<p class="muted">Inga avslutade matcher än.</p>';
     if (t) {
       const perTpid = Object.fromEntries((t.entry_list ?? []).map((e) => [e.tpid, { namn: (e.name ?? '').trim() || e.tpid, spelare_id: sid(e.name) }]));
-      const html = `${slutspel(alla, t, perTpid)}${grupper(t, perTpid, alla)}`;
-      $('lv-resultat').innerHTML = html || '<p class="muted">Ingen lottning än.</p>';
+      const sp = slutspel(alla, t, perTpid), gr = grupper(t, perTpid, alla);
+      $('lv-trad').innerHTML = sp || '<p class="muted">Inget slutspel lottat än.</p>';
+      $('lv-grupper').innerHTML = gr || '<p class="muted">Inget gruppspel.</p>';
+      app.querySelector('.live').classList.toggle('utan-grupper', !gr);
     }
     if (publik) avlanka(app);
     if (S.oppen) ritaModal(false);
@@ -325,8 +333,8 @@ export async function visaLive(app, tdidArg, { publik = false } = {}) {
   // ---------- förminska panelerna så att allt ryms på en datorskärm ----------
   function passa() {
     const dator = matchMedia(DATOR).matches;
-    app.querySelectorAll('.lv-panel').forEach((p) => {
-      const kropp = p.querySelector('.lv-kropp'), inner = p.querySelector('.lv-inner');
+    app.querySelectorAll('.lv-kropp').forEach((kropp) => {
+      const inner = kropp.querySelector('.lv-inner');
       inner.style.zoom = '';
       if (!dator) return;
       const for_ = () => kropp.scrollHeight > kropp.clientHeight + 1 || kropp.scrollWidth > kropp.clientWidth + 1
