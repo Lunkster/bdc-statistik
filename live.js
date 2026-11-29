@@ -6,9 +6,9 @@
 // Hämtning (snålt mot n01): matchlistan var 5:e sekund (ett lätt anrop med updateTime per match),
 // pågående leg med match/live (litet svar när inget ändrats), de sparade legen med match/get när ett leg blivit klart, tävlingen (grupper, träd) när en match blir klar eller en
 // gång i minuten. Pausar när fliken inte syns; vid fel glesas hämtningen ut till som mest 1 minut.
-import { apiAlla, esc, fmt, spelarlank, datumTid } from './lib.js?v=0.12.5';
-import { grupper, slutspel, matchrad, fasFor } from './tavling.js?v=0.12.5';
-import { rakna, statistikHtml, legsHtml, protokollSida, koppla } from './protokoll.js?v=0.12.5';
+import { apiAlla, esc, fmt, spelarlank, datumTid } from './lib.js?v=0.12.6';
+import { grupper, slutspel, matchrad, fasFor } from './tavling.js?v=0.12.6';
+import { rakna, statistikHtml, legsHtml, protokollSida, koppla } from './protokoll.js?v=0.12.6';
 
 const N01 = 'https://api.n01darts.com/api/v1';
 export const INTERVALL = 5000;

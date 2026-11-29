@@ -1,7 +1,7 @@
 // Spelarsida (kopplad person eller okopplat n01-namn) med grafer och rekord, samt spelarlista
-import { api, apiAlla, esc, fmt, heltal, spelarlank, serieNamn, bildUrl, laddaUppBild, taBortBild } from './lib.js?v=0.12.5';
-import { tidsdiagram, manadsstaplar } from './diagram.js?v=0.12.5';
-import { formtrend, formPil, formText } from './form.js?v=0.12.5';
+import { api, apiAlla, esc, fmt, heltal, spelarlank, serieNamn, bildUrl, laddaUppBild, taBortBild } from './lib.js?v=0.12.6';
+import { tidsdiagram, manadsstaplar } from './diagram.js?v=0.12.6';
+import { formtrend, formPil, formText } from './form.js?v=0.12.6';
 
 let vyLage = 'tavling';   // 'tavling' | 'match' – minns mellan spelare
 
@@ -15,6 +15,14 @@ const FORMER = [['alla', 'Alla'], ['501', '501'], ['301', '301 och handikapp']];
 const formVal = (antal) => `<div class="filter spelform" role="group" aria-label="Spelform">${FORMER.map(([k, n]) =>
   `<button type="button" class="chip${spelform === k ? ' vald' : ''}" data-form="${k}">${n}${antal ? ` <small>${antal[k] ?? 0}</small>` : ''}</button>`).join('')}</div>`;
 const FORMTEXT = 'Söndagscuperna spelas i 301 – sedan sommaren med handikapp (301–421) – och torsdagarna i 501. Bästa leg och pilar per leg går bara att jämföra inom samma spelform; välj 501 eller 301 för rättvisa rekord.';
+
+// Uppskattad Checkout-% (v0.12.6): utgångar / uppskattade pilar mot dubbel, summerat över matcherna
+// (kolumnerna co_utgangar och co_pilar i v_spelare_match, samma uppskattning som utgang.js)
+export function checkoutAv(matcher) {
+  let u = 0, p = 0;
+  for (const m of matcher) { u += Number(m.co_utgangar ?? 0); p += Number(m.co_pilar ?? 0); }
+  return p ? (100 * u) / p : null;
+}
 
 export async function visaSpelarlista(app) {
   const [spelare, rader] = await Promise.all([
@@ -38,7 +46,7 @@ export async function visaSpelarlista(app) {
   const okopplade = lista.filter((s) => !s.id).length;
   const kol = [
     ['namn', 'Spelare', 1], ['t', 'Tävlingar', -1], ['segrar', 'Segrar', -1], ['vinst', 'Vunna matcher', -1],
-    ['snitt', 'Snitt', -1], ['f9', 'First 9', -1], ['t180', '180', -1], ['form', 'Form', -1],
+    ['snitt', 'Snitt', -1], ['f9', 'First 9', -1], ['co', 'Checkout-%*', -1], ['t180', '180', -1], ['form', 'Form', -1],
   ];
   const rita = () => {
     const { k, dir } = listSort;
@@ -52,12 +60,13 @@ export async function visaSpelarlista(app) {
     document.getElementById('spelarlista').innerHTML = `<table class="tabell">
       <thead><tr>${kol.map(([n, r], i) => `<th${i ? '' : ' class="fast"'}><button type="button" data-sort="${n}" class="${n === k ? 'sorterad' : ''}">${r}${n === k ? (dir === 1 ? ' ▲' : ' ▼') : ''}</button></th>`).join('')}</tr></thead>
       <tbody>${sorterad.map((s) => `<tr><td class="fast">${spelarlank(s.namn, s.id)}</td><td>${s.t}</td><td>${s.segrar || ''}</td>
-        <td>${s.m ? `${s.mv}–${s.m}` : '–'}</td><td>${fmt(s.snitt, 2)}</td><td>${fmt(s.f9, 2)}</td><td>${s.t180 || ''}</td><td class="formkol">${s.form === undefined ? '<span class="muted">…</span>' : formPil(s.form)}</td></tr>`).join('')}</tbody>
+        <td>${s.m ? `${s.mv}–${s.m}` : '–'}</td><td>${fmt(s.snitt, 2)}</td><td>${fmt(s.f9, 2)}</td><td>${s.co === undefined ? '<span class="muted">…</span>' : fmt(s.co, 1)}</td><td>${s.t180 || ''}</td><td class="formkol">${s.form === undefined ? '<span class="muted">…</span>' : formPil(s.form)}</td></tr>`).join('')}</tbody>
     </table>`;
   };
   app.innerHTML = `
     <h1>Spelare</h1>
     ${formVal()}
+    <p class="muted liten">Checkout-%*: uppskattad andel pilar mot dubbel som satt (utgångar / uppskattat antal pilar mot dubbel, över alla matcher). Vår egen uppskattning – n01 räknar på sitt eget sätt.</p>
     <p class="muted liten">Form: pil efter snittet de senaste ${10} matcherna jämfört med de 30 innan (minst 10 + 10 matcher, inte vilande i 60 dagar). Peka på pilen för siffrorna.</p>
     <p class="muted">${lista.length - okopplade} spelare i registret${okopplade ? ` och ${okopplade} namn från n01 som inte är kopplade till en person än (kursiva)` : ''}. Tryck på en rubrik för att sortera.</p>
     <div class="rulla" id="spelarlista"></div>`;
@@ -74,15 +83,19 @@ export async function visaSpelarlista(app) {
   rita();
   // Formpilarna kräver alla matcher – hämtas efter att listan visats
   try {
-    const alla = await apiAlla('v_spelare_match?select=spelare_id,namn,tdid,datum,starttid,poang,pilar&order=mid,sida');
+    const alla = await apiAlla('v_spelare_match?select=spelare_id,namn,tdid,datum,starttid,poang,pilar,co_utgangar,co_pilar&order=mid,sida');
     const per = new Map();
     for (const m of alla) {
       if (spelform !== 'alla' && formAv(start[m.tdid]) !== spelform) continue;
       const k = m.spelare_id ? `s${m.spelare_id}` : `n${m.namn}`;
       (per.get(k) ?? per.set(k, []).get(k)).push(m);
     }
-    for (const s of lista) s.form = formtrend(per.get(s.id ? `s${s.id}` : `n${s.namn}`) ?? []);
-  } catch { for (const s of lista) s.form = null; }
+    for (const s of lista) {
+      const mm = per.get(s.id ? `s${s.id}` : `n${s.namn}`) ?? [];
+      s.form = formtrend(mm);
+      s.co = checkoutAv(mm);
+    }
+  } catch { for (const s of lista) { s.form = null; s.co = null; } }
   if (document.getElementById('spelarlista')) rita();
 }
 
@@ -212,7 +225,7 @@ async function rita(app, rubrik, allaTurn, allaMatcher, under, extra = '', huvud
     const pilarV = mm.reduce((s, m) => s + Number(m.pilar_per_leg ?? 0) * Number(m.legs_vunna_pilar ?? 0), 0);
     const max = (k) => Math.max(0, ...mm.map((m) => Number(m[k] ?? 0))) || null;
     const min = (k) => { const v = mm.map((m) => Number(m[k])).filter(Boolean); return v.length ? Math.min(...v) : null; };
-    return { ...r, t: T[r.tdid] ?? {}, pilar_per_leg: legsV ? pilarV / legsV : null, eget_basta_leg: min('basta_leg'),
+    return { ...r, t: T[r.tdid] ?? {}, pilar_per_leg: legsV ? pilarV / legsV : null, eget_basta_leg: min('basta_leg'), checkout: checkoutAv(mm),
       hogsta_runda: max('hogsta_runda'), hogsta_utgang: max('hogsta_utgang') };
   }).sort((a, b) => (b.t.datum ?? '').localeCompare(a.t.datum ?? ''));
 
@@ -242,6 +255,7 @@ async function rita(app, rubrik, allaTurn, allaMatcher, under, extra = '', huvud
     ['Tävlingar', perT.length],
     ['Segrar', perT.filter((r) => r.placering === 1).length],
     ['Snitt', fmt(d ? (3 * p) / d : null, 2)],
+    ['Checkout-%*', fmt(checkoutAv(matcher), 1)],
     ['Matcher', `${vunnaM}–${matcher.length}`],
     ['180:or', heltal(summa('t180'))],
     ['Form', formPil(form, true)],
@@ -350,6 +364,7 @@ async function rita(app, rubrik, allaTurn, allaMatcher, under, extra = '', huvud
       ['Bästa leg', punkt(perMatch ? 'basta_leg' : 'eget_basta_leg'), { decimaler: 0, enhet: 'pilar', lagreArBattre: true }],
       ['Högsta runda (tre pilar)', punkt('hogsta_runda'), { decimaler: 0 }],
       ['Högsta utgång', punkt('hogsta_utgang'), { decimaler: 0 }],
+      ['Checkout-%* (uppskattad dubbelprocent)', punkt('checkout'), { decimaler: 1, enhet: '%' }],
     ];
     document.getElementById('grafer').innerHTML = `<div class="grafer">${grafer.map(([titel, pkt, val]) =>
       `<div class="kort graf"><h3>${titel}</h3>${tidsdiagram(pkt, { ...val, punktnamn: pn })}</div>`).join('')}</div>`;

@@ -202,7 +202,7 @@ erDiagram
 | `v_turnering_statistik` | n01:s statistik per spelare och turnering ur `stats_list`: placering, matcher, legs, snitt, first 9, 100+/140+/170+/180, high out, bästa/sämsta leg |
 | `v_turnering` | Turneringslistan: serie, omgång, antal deltagare och matcher, vinnare, länk till n01 |
 | `v_match` | En rad per match med båda sidorna: legs, snitt, kopplad spelare |
-| `v_spelare_match` | En rad per match och spelare: motståndare, legs, snitt, first 9, pilar per vunnet leg, bästa leg, högsta runda och utgång, 100+/140+/170+/180 – spelarsidans grafer, rekord och matchsidan |
+| `v_spelare_match` | En rad per match och spelare: motståndare, legs, snitt, first 9, pilar per vunnet leg, bästa leg, högsta runda och utgång, 100+/140+/170+/180, uppskattad Checkout-% (`co_utgangar`, `co_pilar`, `checkout`) – spelarsidans grafer, rekord, matchsidan och spelarlistan |
 | `v_namn_underlag` | Ett n01-namn per turnering: datum, serie, snitt, placering, koppling per turnering och allmänt – adminsidans underlag för att koppla namn |
 | `v_tavling_turnering` | En cups turneringar: regeln (serie + datum) plus tillagda, minus uteslutna; roll omgång eller final |
 | `v_cup_rad` | Per cup, omgång och deltagare: placering, vunna matcher, 180, 171, hög utgång (≥ cupens gräns), kortset (≤ cupens pilar) |
@@ -210,6 +210,7 @@ erDiagram
 | `v_rekord_leg` | En rad per leg och spelare i klubbens turneringar: startpoäng, pilar, snitt, vunnet med pilar, utgång, 180 – klubbrekorden och karusellen |
 | `intern.leg_kast` | Materialiserad vy (schemat `intern`): rundorna summerade per leg och sida, med sidans startpoäng. Räknas om av `uppdatera_statistik()` |
 | `intern.match_kast` | Materialiserad vy (schemat `intern`, inte i API:et): rundorna summerade per match och sida. Räknas om av `public.uppdatera_statistik()` när hämtningen fått nya matcher |
+| `intern.match_checkout` | Materialiserad vy: utgångar och uppskattade pilar mot dubbel per match och sida (funktionen `pilar_mot_dubbel`, samma uppskattning som `utgang.js`). Räknas om av `uppdatera_statistik()` (migration 24) |
 | `v_ds_tabell` | Distriktsserien: serietabell per division (placering, spelade, V/O/F, +/−, poäng), Bankeryds lag markerade |
 | `v_ds_lagmatch` | Distriktsserien: lagmatcher med lagnamn, resultat och antal hämtade delmatcher |
 | `v_ds_spelare` | Distriktsserien: Bankeryds lagmedlemmar med n01:s statistik och kopplad spelare, singlar och dubblar vunna–spelade |

@@ -1,5 +1,5 @@
 // Cuper: lista och poängtabell per cup med klubbens poängregler
-import { api, esc, spelarlank } from './lib.js?v=0.12.5';
+import { api, esc, spelarlank } from './lib.js?v=0.12.6';
 
 const KOL = [
   // nyckel, rubrik, förklaring, regel som avgör om kolumnen visas
