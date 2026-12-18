@@ -1,0 +1,673 @@
+{
+ "uppdaterad": "2026-12-18 18:20",
+ "seed": {
+  "Luke Littler": 1,
+  "Gian van Veen": 2,
+  "Gerwyn Price": 3,
+  "Luke Humphries": 4,
+  "Jonny Clayton": 5,
+  "Michael van Gerwen": 6,
+  "Rob Cross": 7,
+  "Nathan Aspinall": 9,
+  "Stephen Bunting": 10,
+  "Wessel Nijman": 11,
+  "Martin Schindler": 12,
+  "Danny Noppert": 15,
+  "Gary Anderson": 18,
+  "Luke Woodhouse": 19,
+  "Jermaine Wattimena": 20,
+  "Krzysztof Ratajski": 21,
+  "Damon Heta": 22,
+  "Dirk van Duijvenbode": 23,
+  "Ryan Joyce": 27,
+  "Andrew Gilding": 28,
+  "William O'Connor": 29,
+  "Joe Cullen": 32
+ },
+ "pass": [
+  {
+   "datum": "2026-12-11",
+   "tid": "20:00",
+   "rond": "Rond 1 · bäst av 5 set",
+   "matcher": [
+    [
+     "Joe Cullen",
+     3,
+     1,
+     "Tommy Morris",
+     96.96,
+     91.54
+    ],
+    [
+     "Max Hopp",
+     3,
+     2,
+     "Greg Ritchie",
+     97.73,
+     93.94
+    ],
+    [
+     "Luke Littler",
+     3,
+     0,
+     "Christian Kist",
+     102.1,
+     91.75
+    ],
+    [
+     "Jeffrey de Graaf",
+     3,
+     0,
+     "David Fidler",
+     94.98,
+     86.31
+    ]
+   ]
+  },
+  {
+   "datum": "2026-12-12",
+   "tid": "13:30",
+   "rond": "Rond 1 · bäst av 5 set",
+   "matcher": [
+    [
+     "Scott Williams",
+     3,
+     0,
+     "Jeffrey de Zwaan",
+     93.59,
+     85.27
+    ],
+    [
+     "Cameron Menzies",
+     0,
+     3,
+     "Jack Drayton",
+     88.57,
+     89.84
+    ],
+    [
+     "Callan Rydz",
+     3,
+     0,
+     "Kaya Baysal",
+     93.24,
+     92.91
+    ],
+    [
+     "Wessel Nijman",
+     3,
+     2,
+     "Jamai van den Herik",
+     95.55,
+     93.05
+    ]
+   ]
+  },
+  {
+   "datum": "2026-12-12",
+   "tid": "20:00",
+   "rond": "Rond 1 · bäst av 5 set",
+   "matcher": [
+    [
+     "Maik Kuivenhoven",
+     2,
+     3,
+     "Adam Sevada",
+     83.49,
+     87.51
+    ],
+    [
+     "Niels Zonneveld",
+     3,
+     0,
+     "Gary Mawson",
+     97.73,
+     86.42
+    ],
+    [
+     "James Wade",
+     0,
+     3,
+     "Beau Greaves",
+     83.34,
+     94.81
+    ],
+    [
+     "Gabriel Clemens",
+     3,
+     2,
+     "Mal Cuming",
+     89.86,
+     92.18
+    ]
+   ]
+  },
+  {
+   "datum": "2026-12-13",
+   "tid": "13:30",
+   "rond": "Rond 1 · bäst av 5 set",
+   "matcher": [
+    [
+     "Ian White",
+     3,
+     0,
+     "Kam Weng Cheng",
+     96.39,
+     85.97
+    ],
+    [
+     "Connor Scutt",
+     3,
+     1,
+     "Carl Wilson",
+     100.1,
+     80.76
+    ],
+    [
+     "Andrew Gilding",
+     3,
+     0,
+     "Lok Yin Lee",
+     96.58,
+     84.91
+    ],
+    [
+     "Chris Dobey",
+     2,
+     3,
+     "Cor Dekker",
+     96.58,
+     91.98
+    ]
+   ]
+  },
+  {
+   "datum": "2026-12-13",
+   "tid": "20:00",
+   "rond": "Rond 1 · bäst av 5 set",
+   "matcher": [
+    [
+     "Madars Razma",
+     1,
+     3,
+     "Paolo Nebrida",
+     85.23,
+     87.22
+    ],
+    [
+     "Lukas Wenig",
+     3,
+     0,
+     "Vicky Pruim",
+     82.42,
+     75.31
+    ],
+    [
+     "Gian van Veen",
+     3,
+     0,
+     "Fred Krueger",
+     100.95,
+     78.02
+    ],
+    [
+     "Gary Anderson",
+     3,
+     0,
+     "Jurjen van der Velde",
+     93.94,
+     77.89
+    ]
+   ]
+  },
+  {
+   "datum": "2026-12-14",
+   "tid": "20:00",
+   "rond": "Rond 1 · bäst av 5 set",
+   "matcher": [
+    [
+     "Kim Huybrechts",
+     0,
+     3,
+     "Haruki Muramatsu",
+     86.93,
+     92.46
+    ],
+    [
+     "Rob Cross",
+     3,
+     0,
+     "Derek Coulson",
+     97.11,
+     89.81
+    ],
+    [
+     "Ross Smith",
+     3,
+     1,
+     "Rusty-Jake Rodriguez",
+     99.47,
+     90.57
+    ],
+    [
+     "Michael Smith",
+     3,
+     0,
+     "Brody Klinge",
+     105.98,
+     89.3
+    ]
+   ]
+  },
+  {
+   "datum": "2026-12-15",
+   "tid": "13:30",
+   "rond": "Rond 1 · bäst av 5 set",
+   "matcher": [
+    [
+     "Justin Hood",
+     3,
+     1,
+     "Daniel Larsson",
+     93.6,
+     86.8
+    ],
+    [
+     "Daryl Gurney",
+     3,
+     0,
+     "Andras Borbely",
+     88.41,
+     82.9
+    ],
+    [
+     "Alan Soutar",
+     3,
+     0,
+     "Alexander Merkx",
+     96.69,
+     89.03
+    ],
+    [
+     "Ryan Searle",
+     3,
+     2,
+     "Tom Sykes",
+     95.96,
+     100.3
+    ]
+   ]
+  },
+  {
+   "datum": "2026-12-15",
+   "tid": "20:00",
+   "rond": "Rond 1 · bäst av 5 set",
+   "matcher": [
+    [
+     "Cristo Reyes",
+     1,
+     3,
+     "Archie Self",
+     86.46,
+     88.31
+    ],
+    [
+     "James Hurrell",
+     2,
+     3,
+     "Charlie Manby",
+     90.5,
+     90.69
+    ],
+    [
+     "Jonny Clayton",
+     2,
+     3,
+     "Joe Hunt",
+     93.62,
+     87.45
+    ],
+    [
+     "Damon Heta",
+     3,
+     2,
+     "Anton Ostlund",
+     92.09,
+     86.92
+    ]
+   ]
+  },
+  {
+   "datum": "2026-12-16",
+   "tid": "13:30",
+   "rond": "Rond 1 · bäst av 5 set",
+   "matcher": [
+    [
+     "Sebastian Bialecki",
+     1,
+     3,
+     "Christian Perez",
+     89.7,
+     93.1
+    ],
+    [
+     "Rob Owen",
+     3,
+     0,
+     "David Cameron",
+     104.01,
+     92.53
+    ],
+    [
+     "Kevin Doets",
+     3,
+     0,
+     "Dawid Herberg",
+     84.45,
+     74.1
+    ],
+    [
+     "Josh Rock",
+     1,
+     3,
+     "Adam Gawlas",
+     86.97,
+     89.9
+    ]
+   ]
+  },
+  {
+   "datum": "2026-12-16",
+   "tid": "20:00",
+   "rond": "Rond 1 · bäst av 5 set",
+   "matcher": [
+    [
+     "Karel Sedlacek",
+     3,
+     0,
+     "David Munyua",
+     80.93,
+     76.27
+    ],
+    [
+     "Raymond van Barneveld",
+     3,
+     1,
+     "Gemma Hayter",
+     84.73,
+     72.82
+    ],
+    [
+     "Luke Humphries",
+     3,
+     0,
+     "Owen Bates",
+     96.76,
+     91.84
+    ],
+    [
+     "Niko Springer",
+     3,
+     2,
+     "Tom Bissell",
+     91.25,
+     84.55
+    ]
+   ]
+  },
+  {
+   "datum": "2026-12-17",
+   "tid": "13:30",
+   "rond": "Rond 1 · bäst av 5 set",
+   "matcher": [
+    [
+     "Mensur Suljovic",
+     3,
+     0,
+     "Stef Kosters",
+     88.2,
+     81.74
+    ],
+    [
+     "Ritchie Edhouse",
+     3,
+     1,
+     "Darius Labanauskas",
+     92.25,
+     88.36
+    ],
+    [
+     "Dirk van Duijvenbode",
+     3,
+     1,
+     "Rudie van Staden",
+     88.92,
+     88.83
+    ],
+    [
+     "Stephen Bunting",
+     3,
+     0,
+     "Motomu Sakai",
+     86.2,
+     82.87
+    ]
+   ]
+  },
+  {
+   "datum": "2026-12-17",
+   "tid": "20:00",
+   "rond": "Rond 1 · bäst av 5 set",
+   "matcher": [
+    [
+     "Bradley Brooks",
+     3,
+     2,
+     "Paul Krohne"
+    ],
+    [
+     "Jermaine Wattimena",
+     3,
+     0,
+     "Jesus Salate"
+    ],
+    [
+     "Gerwyn Price",
+     2,
+     3,
+     "Raymond Smith"
+    ],
+    [
+     "Ricky Evans",
+     3,
+     0,
+     "Darryl Pilgrim"
+    ]
+   ]
+  },
+  {
+   "datum": "2026-12-18",
+   "tid": "13:30",
+   "rond": "Rond 1 · bäst av 5 set",
+   "matcher": [
+    [
+     "Brendan Dolan",
+     2,
+     3,
+     "Ryuta Arihara"
+    ],
+    [
+     "Ryan Joyce",
+     3,
+     2,
+     "Leon Weber"
+    ],
+    [
+     "Peter Wright",
+     1,
+     3,
+     "Henry Coates"
+    ],
+    [
+     "Martin Schindler",
+     null,
+     null,
+     "Mario Vandenbogaerde"
+    ]
+   ]
+  },
+  {
+   "datum": "2026-12-18",
+   "tid": "20:00",
+   "rond": "Rond 1 · bäst av 5 set",
+   "matcher": [
+    [
+     "Mickey Mansell",
+     null,
+     null,
+     "Cam Crabtree"
+    ],
+    [
+     "Keane Barry",
+     null,
+     null,
+     "Fallon Sherrock"
+    ],
+    [
+     "Michael van Gerwen",
+     null,
+     null,
+     "Jose Marques"
+    ],
+    [
+     "William O'Connor",
+     null,
+     null,
+     "Lihao Wen"
+    ]
+   ]
+  },
+  {
+   "datum": "2026-12-19",
+   "tid": "13:30",
+   "rond": "Rond 1 · bäst av 5 set",
+   "matcher": [
+    [
+     "Richard Veenstra",
+     null,
+     null,
+     "Man Lok Leung"
+    ],
+    [
+     "Dave Chisnall",
+     null,
+     null,
+     "Lisa Ashton"
+    ],
+    [
+     "Krzysztof Ratajski",
+     null,
+     null,
+     "Jim Long"
+    ],
+    [
+     "Danny Noppert",
+     null,
+     null,
+     "Brayden Hall"
+    ]
+   ]
+  },
+  {
+   "datum": "2026-12-19",
+   "tid": "20:00",
+   "rond": "Rond 1 · bäst av 5 set",
+   "matcher": [
+    [
+     "Mike De Decker",
+     null,
+     null,
+     "Nitin Kumar"
+    ],
+    [
+     "Ricardo Pietreczko",
+     null,
+     null,
+     "Daniel Klose"
+    ],
+    [
+     "Nathan Aspinall",
+     null,
+     null,
+     "Jimmy van Schie"
+    ],
+    [
+     "Luke Woodhouse",
+     null,
+     null,
+     "Ben Robb"
+    ]
+   ]
+  }
+ ],
+ "rond2_klara": [
+  [
+   "Luke Littler",
+   "Adam Sevada"
+  ],
+  [
+   "Kevin Doets",
+   "Connor Scutt"
+  ],
+  [
+   "Beau Greaves",
+   "Gabriel Clemens"
+  ],
+  [
+   "Jermaine Wattimena",
+   "Ricky Evans"
+  ],
+  [
+   "Luke Humphries",
+   "Bradley Brooks"
+  ]
+ ],
+ "framat": [
+  [
+   "Rond 2",
+   "2026-12-20 – 2026-12-23 · 13:30 och 20:00",
+   "Bäst av 5 set"
+  ],
+  [
+   "Juluppehåll",
+   "2026-12-24 – 2026-12-26",
+   "Inget spel"
+  ],
+  [
+   "Rond 3",
+   "2026-12-27 – 2026-12-29",
+   "Bäst av 7 set"
+  ],
+  [
+   "Rond 4",
+   "2026-12-29 – 2026-12-30",
+   "Bäst av 7 set"
+  ],
+  [
+   "Kvartsfinaler",
+   "2027-01-01 · 13:30 och 20:00",
+   "Bäst av 9 set"
+  ],
+  [
+   "Semifinaler",
+   "2027-01-02 · 20:30",
+   "Bäst av 11 set"
+  ],
+  [
+   "Final",
+   "2027-01-03 · 21:00",
+   "Bäst av 13 set"
+  ]
+ ],
+ "kallor": "PDC, Sky Sports, Sporting Life och The Stats Zone"
+}

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#14171e">
+  <title>Dart-VM 2026/27 – BDC</title>
+  <link rel="icon" href="../ikon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <link rel="stylesheet" href="vm.css?v=1.0.0">
+</head>
+<body>
+  <header class="topp">
+    <a href="./" class="brand"><img src="../ikon-192.png" alt="" class="logo"><span>BDC · Dart-VM</span></a>
+    <a href="https://www.pdc.tv/tournament-hub/10873" class="live" target="_blank" rel="noopener">Live hos PDC</a>
+  </header>
+
+  <section class="hero">
+    <div class="inner">
+      <h1>Dart-VM 2026/27</h1>
+      <p class="muted">Alexandra Palace, London · 2026-12-11 – 2027-01-03 · 128 spelare · svensk tid</p>
+      <div class="tva">
+        <div class="kort">
+          <div class="etikett">Nästa pass</div>
+          <h2 id="nastaTitel">Laddar …</h2>
+          <div class="nedrakning" id="nedrakning"></div>
+          <div id="nastaLista"></div>
+        </div>
+        <div class="kort">
+          <div class="etikett">Senaste resultat</div>
+          <h2 id="senasteTitel"></h2>
+          <div id="senasteLista"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="filter">
+    <div class="inner">
+      <input id="sok" type="search" placeholder="Sök spelare, t.ex. Littler" aria-label="Sök spelare">
+      <div class="chips" id="chips"></div>
+    </div>
+  </div>
+
+  <main class="inner" id="dagar"></main>
+
+  <section class="framat">
+    <div class="inner">
+      <h2>Resten av turneringen</h2>
+      <div class="steg" id="steg"></div>
+      <h3>Klara matcher i rond 2</h3>
+      <div class="kort" id="rond2"></div>
+      <p class="muted liten">Rond 2 spelas 2026-12-20 – 2026-12-23. Exakt pass meddelas av PDC dag för dag.</p>
+    </div>
+  </section>
+
+  <footer class="foot" id="fot">Bankeryd Dart Club</footer>
+
+  <script src="vm.js?v=1.0.0"></script>
+</body>
+</html>
