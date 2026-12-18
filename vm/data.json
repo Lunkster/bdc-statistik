@@ -1,5 +1,5 @@
 {
- "uppdaterad": "2026-12-18 18:20",
+ "uppdaterad": "2026-12-18 18:31",
  "seed": {
   "Luke Littler": 1,
   "Gian van Veen": 2,
@@ -510,8 +510,8 @@
     ],
     [
      "Martin Schindler",
-     null,
-     null,
+     3,
+     1,
      "Mario Vandenbogaerde"
     ]
    ]
