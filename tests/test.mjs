@@ -605,6 +605,10 @@ if (!(await page.locator('.topbar').isVisible())) fel.push('live: menyn kommer i
 const efter = n01anrop.length; await page.waitForTimeout(6500);
 if (n01anrop.length !== efter) fel.push('live: hämtar vidare efter att man lämnat sidan');
 if (await page.evaluate(() => document.body.classList.contains('live'))) fel.push('live: klassen live ligger kvar');
+// v0.12.7: efter liveläget ska matchlänkarna på andra sidor fungera (lyssnaren på app låg kvar och slukade klicken)
+await page.evaluate(() => { location.hash = '#/spelare/47/matcher'; }); await page.waitForSelector('#matchlista a.resultat');
+await page.click('#matchlista a.resultat >> nth=0');
+await page.waitForSelector('.matchhuvud', { timeout: 5000 }).catch(() => fel.push('efter liveläget: resultatet på spelarsidan öppnar inte matchen ' + page.url()));
 // Telefon: allt under varandra, sidan får rulla
 await page.setViewportSize({ width: 390, height: 844 });
 await page.goto(B + '#/live/' + L.tdid); await page.waitForSelector('.lv-tavla');

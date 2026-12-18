@@ -6,9 +6,9 @@
 // Hämtning (snålt mot n01): matchlistan var 5:e sekund (ett lätt anrop med updateTime per match),
 // pågående leg med match/live (litet svar när inget ändrats), de sparade legen med match/get när ett leg blivit klart, tävlingen (grupper, träd) när en match blir klar eller en
 // gång i minuten. Pausar när fliken inte syns; vid fel glesas hämtningen ut till som mest 1 minut.
-import { apiAlla, esc, fmt, spelarlank, datumTid } from './lib.js?v=0.12.6';
-import { grupper, slutspel, matchrad, fasFor } from './tavling.js?v=0.12.6';
-import { rakna, statistikHtml, legsHtml, protokollSida, koppla } from './protokoll.js?v=0.12.6';
+import { apiAlla, esc, fmt, spelarlank, datumTid } from './lib.js?v=0.12.7';
+import { grupper, slutspel, matchrad, fasFor } from './tavling.js?v=0.12.7';
+import { rakna, statistikHtml, legsHtml, protokollSida, koppla } from './protokoll.js?v=0.12.7';
 
 const N01 = 'https://api.n01darts.com/api/v1';
 export const INTERVALL = 5000;
@@ -164,6 +164,7 @@ export function prispall(t, alla, lista) {
 
 let korning = 0;   // varje visning får ett nummer; gamla hämtslingor slutar när numret byts
 let passaLyssnare = null;
+let klickAvbryt = null;   // lyssnarna på app (klick, tangenter) tas bort när liveläget ritas om
 
 // Utan inloggning (v0.12.0, önskemål Henrik 2026-11-26): allt syns, men namnen länkar inte till spelarsidorna
 // (de kräver inloggning) och kopplingen n01-namn → spelare hämtas inte. Datan är ändå publik hos n01.
@@ -382,17 +383,23 @@ export async function visaLive(app, tdidArg, { publik = false } = {}) {
     if (publik) avlanka($('lv-modal-innehall'));
   }
   const stang = () => { S.oppen = null; $('lv-modal').hidden = true; };
+  // app är samma element på alla sidor: utan signal och aktuell() låg lyssnaren kvar efter liveläget
+  // och slukade klicken på matchlänkar överallt i appen (rättat i v0.12.7)
+  klickAvbryt?.abort();
+  const ctl = (klickAvbryt = new AbortController()), signal = ctl.signal;
   app.addEventListener('click', (e) => {
+    if (!aktuell()) return ctl.abort();
     if (e.target.closest('.lv-stang') || e.target.id === 'lv-modal') return stang();
     const lank = e.target.closest('a[href^="#/match/"]');
     const kort = e.target.closest('.lv-tavla');
     if (lank) { e.preventDefault(); S.oppen = decodeURIComponent(lank.getAttribute('href').slice(8)); return ritaModal(); }
     if (kort && !e.target.closest('a')) { S.oppen = kort.dataset.mid; ritaModal(); }
-  });
+  }, { signal });
   app.addEventListener('keydown', (e) => {
+    if (!aktuell()) return ctl.abort();
     if (e.key === 'Escape' && S.oppen) stang();
     if (e.key === 'Enter' && e.target.classList?.contains('lv-tavla')) { S.oppen = e.target.dataset.mid; ritaModal(); }
-  });
+  }, { signal });
 
   // ---------- hämtslingan ----------
   async function tick() {

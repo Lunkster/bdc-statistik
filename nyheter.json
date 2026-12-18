@@ -1,5 +1,11 @@
 [
  {
+  "datum": "2026-12-18",
+  "punkter": [
+   "Rättat: efter att man tittat i Live gick det inte att trycka på resultatet för att öppna en match på andra sidor, förrän man laddat om sidan (v0.12.7)"
+  ]
+ },
+ {
   "datum": "2026-11-29",
   "punkter": [
    "Ny kolumn i spelarlistan: Checkout-%*, en uppskattning av hur stor del av pilarna mot dubbel som satt, över alla matcher. På spelarsidan finns den bland nyckeltalen och som graf, så att du ser utvecklingen per tävling eller per match (v0.12.6)",

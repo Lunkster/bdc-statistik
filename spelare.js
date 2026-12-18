@@ -1,7 +1,7 @@
 // Spelarsida (kopplad person eller okopplat n01-namn) med grafer och rekord, samt spelarlista
-import { api, apiAlla, esc, fmt, heltal, spelarlank, serieNamn, bildUrl, laddaUppBild, taBortBild } from './lib.js?v=0.12.6';
-import { tidsdiagram, manadsstaplar } from './diagram.js?v=0.12.6';
-import { formtrend, formPil, formText } from './form.js?v=0.12.6';
+import { api, apiAlla, esc, fmt, heltal, spelarlank, serieNamn, bildUrl, laddaUppBild, taBortBild } from './lib.js?v=0.12.7';
+import { tidsdiagram, manadsstaplar } from './diagram.js?v=0.12.7';
+import { formtrend, formPil, formText } from './form.js?v=0.12.7';
 
 let vyLage = 'tavling';   // 'tavling' | 'match' – minns mellan spelare
 
@@ -16,7 +16,7 @@ const formVal = (antal) => `<div class="filter spelform" role="group" aria-label
   `<button type="button" class="chip${spelform === k ? ' vald' : ''}" data-form="${k}">${n}${antal ? ` <small>${antal[k] ?? 0}</small>` : ''}</button>`).join('')}</div>`;
 const FORMTEXT = 'Söndagscuperna spelas i 301 – sedan sommaren med handikapp (301–421) – och torsdagarna i 501. Bästa leg och pilar per leg går bara att jämföra inom samma spelform; välj 501 eller 301 för rättvisa rekord.';
 
-// Uppskattad Checkout-% (v0.12.6): utgångar / uppskattade pilar mot dubbel, summerat över matcherna
+// Uppskattad Checkout-% (v0.12.7): utgångar / uppskattade pilar mot dubbel, summerat över matcherna
 // (kolumnerna co_utgangar och co_pilar i v_spelare_match, samma uppskattning som utgang.js)
 export function checkoutAv(matcher) {
   let u = 0, p = 0;
