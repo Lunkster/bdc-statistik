@@ -11,4 +11,4 @@ All data ligger bakom inloggning; den publika nyckeln i `lib.js` ger ingen åtko
 
 ## Dart-VM (`vm/`)
 
-Fristående sida med schema och resultat från PDC:s VM 2026/27, öppen för alla utan inloggning: `https://lunkster.github.io/bdc-statistik/vm/`. All data ligger i `vm/data.json` (tider i svensk tid, `null` = ej spelad) – uppdatera bara den filen. Rör inte appen eller Supabase.
+Fristående sida med schema och resultat från PDC:s VM 2026/27, öppen för alla utan inloggning: `https://lunkster.github.io/bdc-statistik/vm/`. All data ligger i `vm/data.json` (tider i svensk tid, `null` = ej spelad). GitHub Action `.github/workflows/vm.yml` kör `vm/uppdatera.mjs` var 15:e minut under speltid och hämtar schema och resultat från Sporting Life (Sky Sports och ESPN som reserv för resultat). Skriptet lägger bara till och fyller i, tar aldrig bort. Snitt fylls inte i automatiskt. Kan köras för hand under Actions → "Dart-VM – uppdatera resultat" → Run workflow. Ta bort workflow-filen efter VM. Rör inte appen eller Supabase.

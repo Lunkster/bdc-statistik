@@ -1,0 +1,41 @@
+# Uppdaterar Dart-VM-sidan (vm/data.json) var 15:e minut under speltid.
+# Skriptet avslutar sig självt efter finalen (2027-01-03). Ta bort filen efter VM.
+name: Dart-VM – uppdatera resultat
+
+on:
+  schedule:
+    - cron: '*/15 12-23 * 12 *'   # december, 12–23 UTC (13–24 svensk tid)
+    - cron: '*/15 0 * 12 *'       # december, sena kvällspass
+    - cron: '*/15 0,12-23 1-4 1 *' # januari t.o.m. den 4
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['vm/uppdatera.mjs', '.github/workflows/vm.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: vm-uppdatera
+  cancel-in-progress: false
+
+jobs:
+  uppdatera:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Hämta schema och resultat
+        run: node vm/uppdatera.mjs
+      - name: Spara om något ändrats
+        run: |
+          if git diff --quiet vm/data.json; then echo "Inga nya resultat."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add vm/data.json
+          git commit -m "Dart-VM: nya resultat"
+          git pull --rebase origin main
+          git push
