@@ -1,7 +1,7 @@
 // Spelarsida (kopplad person eller okopplat n01-namn) med grafer och rekord, samt spelarlista
-import { api, apiAlla, esc, fmt, heltal, spelarlank, serieNamn, bildUrl, laddaUppBild, taBortBild } from './lib.js?v=0.12.7';
-import { tidsdiagram, manadsstaplar } from './diagram.js?v=0.12.7';
-import { formtrend, formPil, formText } from './form.js?v=0.12.7';
+import { api, apiAlla, esc, fmt, heltal, spelarlank, serieNamn, bildUrl, laddaUppBild, taBortBild } from './lib.js?v=0.12.8';
+import { tidsdiagram, manadsstaplar } from './diagram.js?v=0.12.8';
+import { formtrend, formPil, formText } from './form.js?v=0.12.8';
 
 let vyLage = 'tavling';   // 'tavling' | 'match' – minns mellan spelare
 
@@ -16,7 +16,7 @@ const formVal = (antal) => `<div class="filter spelform" role="group" aria-label
   `<button type="button" class="chip${spelform === k ? ' vald' : ''}" data-form="${k}">${n}${antal ? ` <small>${antal[k] ?? 0}</small>` : ''}</button>`).join('')}</div>`;
 const FORMTEXT = 'Söndagscuperna spelas i 301 – sedan sommaren med handikapp (301–421) – och torsdagarna i 501. Bästa leg och pilar per leg går bara att jämföra inom samma spelform; välj 501 eller 301 för rättvisa rekord.';
 
-// Uppskattad Checkout-% (v0.12.7): utgångar / uppskattade pilar mot dubbel, summerat över matcherna
+// Uppskattad Checkout-% (v0.12.8): utgångar / uppskattade pilar mot dubbel, summerat över matcherna
 // (kolumnerna co_utgangar och co_pilar i v_spelare_match, samma uppskattning som utgang.js)
 export function checkoutAv(matcher) {
   let u = 0, p = 0;
@@ -206,14 +206,29 @@ function dsHtml(rader, ligor = []) {
 const SFLIKAR = [['statistik', 'Statistik'], ['tavlingar', 'Tävlingar'], ['matcher', 'Matcher']];
 let valdFlik = 'statistik';
 
+// Vunna legs med legsnitt (v0.12.8, önskemål Henrik 2026-12-18): bästa legsnitt är inte alltid bästa leg,
+// eftersom söndagarnas handikapp startar på 301–421. Cachas per spelare/namn, så att spelformsvalet inte hämtar om.
+const legCache = new Map();
+function hamtaLegs(allaMatcher) {
+  const m = allaMatcher[0]; if (!m) return Promise.resolve([]);
+  const filter = m.spelare_id ? `spelare_id=eq.${m.spelare_id}` : `namn=eq.${encodeURIComponent(m.namn)}&spelare_id=is.null`;
+  if (!legCache.has(filter)) {
+    legCache.set(filter, apiAlla(`v_rekord_leg?${filter}&vunnet_med_pilar=is.true&select=mid,tdid,datum,mot_namn,start,pilar,snitt&order=mid,leg_nr`)
+      .catch(() => { legCache.delete(filter); return []; }));
+  }
+  return legCache.get(filter);
+}
+
 async function rita(app, rubrik, allaTurn, allaMatcher, under, extra = '', huvud = null, efter = null) {
   const tdids = [...new Set(allaTurn.map((r) => r.tdid).concat(allaMatcher.map((m) => m.tdid)))];
   const turnInfo = tdids.length ? await api(`v_turnering?tdid=in.(${tdids.map((t) => `"${t}"`).join(',')})&select=tdid,datum,serie,omgang,titel,deltagare,startpoang`) : [];
   const T = Object.fromEntries(turnInfo.map((x) => [x.tdid, x]));
+  const allaLegs = await hamtaLegs(allaMatcher);
   // Spelform: bara tävlingar och matcher i vald form
   const iForm = (tdid) => spelform === 'alla' || formAv(T[tdid]?.startpoang) === spelform;
   const turnRader = allaTurn.filter((r) => iForm(r.tdid));
   const matcher = allaMatcher.filter((m) => iForm(m.tdid));
+  const legs = allaLegs.filter((l) => iForm(l.tdid) && l.snitt != null);
   const antal = { alla: allaTurn.length };
   allaTurn.forEach((r) => { const f = formAv(T[r.tdid]?.startpoang); antal[f] = (antal[f] ?? 0) + 1; });
   const tnamn = (tdid) => { const t = T[tdid] ?? {}; return `${t.serie ?? t.titel ?? tdid}${t.omgang ? ` ${t.omgang}` : ''}`; };
@@ -243,7 +258,12 @@ async function rita(app, rubrik, allaTurn, allaMatcher, under, extra = '', huvud
     ['Bästa snitt i en match', basta(matcher.filter((m) => (m.legs_vunna ?? 0) + (m.legs_forlorade ?? 0) >= 2), 'snitt'), (m) => fmt(m.snitt, 2), mlank, mtext],
     ['Bästa snitt i en tävling', basta(perT, 'snitt'), (r) => fmt(r.snitt, 2), tlank, ttext],
     ['Bästa first 9 i en match', basta(matcher, 'snitt_f9'), (m) => fmt(m.snitt_f9, 2), mlank, mtext],
-    ['Bästa leg', basta(matcher, 'basta_leg', true), (m) => `${m.basta_leg} pilar`, mlank, mtext],
+    ['Bästa leg', basta(matcher, 'basta_leg', true), (m) => {
+      const s = legs.find((l) => l.mid === m.mid && l.pilar === m.basta_leg)?.snitt;
+      return `${m.basta_leg} pilar${s != null ? ` <small>(${fmt(s, 2)})</small>` : ''}`;
+    }, mlank, mtext],
+    ['Bästa legsnitt', [...legs].sort((a, b) => b.snitt - a.snitt || (a.datum ?? '').localeCompare(b.datum ?? ''))[0],
+      (l) => fmt(l.snitt, 2), mlank, (l) => `${l.pilar} pilar${l.start ? ` från ${l.start}` : ""}, ${mtext(l)}`],
     ['Högsta runda', basta(matcher, 'hogsta_runda'), (m) => m.hogsta_runda, mlank, mtext],
     ['Högsta utgång', basta(matcher, 'hogsta_utgang'), (m) => m.hogsta_utgang, mlank, mtext],
     ['Flest 180:or i en tävling', basta(perT, 't180'), (r) => r.t180, tlank, ttext],

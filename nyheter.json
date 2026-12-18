@@ -2,6 +2,7 @@
  {
   "datum": "2026-12-18",
   "punkter": [
+   "Nytt rekord på spelarsidan: Bästa legsnitt, det högsta 3-pilssnittet i ett vunnet leg. På söndagarnas handikapp (301–421) är det inte alltid samma leg som det med minst pilar. Bästa leg visar nu också legsnittet inom parentes, som på rekordsidan (v0.12.8)",
    "Rättat: efter att man tittat i Live gick det inte att trycka på resultatet för att öppna en match på andra sidor, förrän man laddat om sidan (v0.12.7)"
   ]
  },

@@ -1,6 +1,6 @@
 // Klubbrekord på 501 (v0.9.1, önskemål Henrik 2026-11-01): bästa leg, högsta utgång, 180:or,
 // högsta snitt i en match och i en tävling. Bara klubbens tävlingar och legs som startade på 501.
-import { api, esc, fmt, spelarlank } from './lib.js?v=0.12.7';
+import { api, esc, fmt, spelarlank } from './lib.js?v=0.12.8';
 
 const N = 10;
 const mlank = (mid) => `#/match/${encodeURIComponent(mid)}`;
@@ -39,7 +39,7 @@ export function rekordKort(R) {
   const { tnamn } = R;
   const i = (r) => `${esc(r.datum ?? R.T[r.tdid]?.datum ?? '')} · ${esc(tnamn(r.tdid))}`;
   return [
-    ['Bästa leg', 'Minst antal pilar i ett vunnet 501-leg – och därmed högsta legsnitt', R.legs,
+    ['Bästa leg och legsnitt', 'Minst antal pilar i ett vunnet 501-leg – och därmed högsta legsnitt (inom parentes)', R.legs,
       (r) => `<b>${r.pilar} pilar</b> <small class="muted">(${fmt(r.snitt, 2)})</small>`, (r) => `<a href="${mlank(r.mid)}">mot ${esc(r.mot_namn ?? '?')}</a>, ${i(r)}`],
     ['Högsta utgång', 'Utcheckning i ett 501-leg', R.utg,
       (r) => `<b>${r.utgang}</b>`, (r) => `<a href="${mlank(r.mid)}">mot ${esc(r.mot_namn ?? '?')}</a>, ${i(r)}`],

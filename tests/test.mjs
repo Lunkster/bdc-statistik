@@ -292,6 +292,8 @@ if ((await page.locator('#matchlista tbody tr').count()) !== 15) fel.push('spela
 await page.click('#alla-matcher');
 if ((await page.locator('#matchlista tbody tr').count()) !== 21) fel.push('spelarsidan: visa alla matcher');
 if ((await page.locator('#matchlista a.resultat').count()) !== 21) fel.push('spelarsidan: resultaten ska länka till matchen');
+const legsnitt = await page.locator('.rekordkort', { hasText: 'Bästa legsnitt' }).innerText().catch(() => '');
+if (!legsnitt.includes('100,20') || !legsnitt.includes('15 pilar')) fel.push('spelarsidan: rekordet Bästa legsnitt (v0.12.8): ' + legsnitt);
 if ((await page.locator('.portratt img').count()) !== 1) fel.push('porträtt saknas på spelarsidan');
 // Snitt per månad (v0.11.10): staplar för 3-pilssnitt och first 9 per månad
 if ((await page.locator('#manadsgraf rect.stapel-a').count()) < 1 || (await page.locator('#manadsgraf rect.stapel-b').count()) < 1) fel.push('spelarsidan: staplar per månad saknas');

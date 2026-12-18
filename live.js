@@ -6,9 +6,9 @@
 // Hämtning (snålt mot n01): matchlistan var 5:e sekund (ett lätt anrop med updateTime per match),
 // pågående leg med match/live (litet svar när inget ändrats), de sparade legen med match/get när ett leg blivit klart, tävlingen (grupper, träd) när en match blir klar eller en
 // gång i minuten. Pausar när fliken inte syns; vid fel glesas hämtningen ut till som mest 1 minut.
-import { apiAlla, esc, fmt, spelarlank, datumTid } from './lib.js?v=0.12.7';
-import { grupper, slutspel, matchrad, fasFor } from './tavling.js?v=0.12.7';
-import { rakna, statistikHtml, legsHtml, protokollSida, koppla } from './protokoll.js?v=0.12.7';
+import { apiAlla, esc, fmt, spelarlank, datumTid } from './lib.js?v=0.12.8';
+import { grupper, slutspel, matchrad, fasFor } from './tavling.js?v=0.12.8';
+import { rakna, statistikHtml, legsHtml, protokollSida, koppla } from './protokoll.js?v=0.12.8';
 
 const N01 = 'https://api.n01darts.com/api/v1';
 export const INTERVALL = 5000;
@@ -384,7 +384,7 @@ export async function visaLive(app, tdidArg, { publik = false } = {}) {
   }
   const stang = () => { S.oppen = null; $('lv-modal').hidden = true; };
   // app är samma element på alla sidor: utan signal och aktuell() låg lyssnaren kvar efter liveläget
-  // och slukade klicken på matchlänkar överallt i appen (rättat i v0.12.7)
+  // och slukade klicken på matchlänkar överallt i appen (rättat i v0.12.8)
   klickAvbryt?.abort();
   const ctl = (klickAvbryt = new AbortController()), signal = ctl.signal;
   app.addEventListener('click', (e) => {
