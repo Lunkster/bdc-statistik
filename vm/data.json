@@ -1,5 +1,5 @@
 {
- "uppdaterad": "2026-12-18 18:31",
+ "uppdaterad": "2026-12-18 22:19",
  "seed": {
   "Luke Littler": 1,
   "Gian van Veen": 2,
@@ -523,14 +523,14 @@
    "matcher": [
     [
      "Mickey Mansell",
-     null,
-     null,
+     0,
+     3,
      "Cam Crabtree"
     ],
     [
      "Keane Barry",
-     null,
-     null,
+     3,
+     1,
      "Fallon Sherrock"
     ],
     [
