@@ -1,5 +1,5 @@
 {
- "uppdaterad": "2026-12-19 20:55",
+ "uppdaterad": "2026-12-19 23:44",
  "seed": {
   "Luke Littler": 1,
   "Joe Cullen": 32,
@@ -595,20 +595,20 @@
    "matcher": [
     [
      "Mike De Decker",
-     null,
-     null,
+     2,
+     3,
      "Nitin Kumar"
     ],
     [
      "Ricardo Pietreczko",
-     null,
-     null,
+     3,
+     0,
      "Daniel Klose"
     ],
     [
      "Nathan Aspinall",
-     null,
-     null,
+     3,
+     1,
      "Jimmy van Schie"
     ],
     [
