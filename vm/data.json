@@ -1,5 +1,5 @@
 {
- "uppdaterad": "2026-12-19 01:47",
+ "uppdaterad": "2026-12-19 17:26",
  "seed": {
   "Luke Littler": 1,
   "Joe Cullen": 32,
@@ -564,8 +564,8 @@
    "matcher": [
     [
      "Richard Veenstra",
-     null,
-     null,
+     0,
+     3,
      "Man Lok Leung"
     ],
     [
@@ -576,8 +576,8 @@
     ],
     [
      "Krzysztof Ratajski",
-     null,
-     null,
+     3,
+     0,
      "Jim Long"
     ],
     [
