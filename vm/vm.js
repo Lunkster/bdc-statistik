@@ -39,13 +39,102 @@
       };
       tick(); setInterval(tick, 30000);
     } else {
-      $('nastaTitel').textContent = 'Nästa runda';
-      $('nastaLista').innerHTML = D.rond2_klara.map(([a, b]) => match([a, null, null, b])).join('');
+      $('nastaTitel').textContent = 'Meddelas av PDC';
+      $('nastaLista').innerHTML = '<p class="muted">Matcherna i nästa pass är inte lottade än.</p>';
     }
     if (senaste) {
       $('senasteTitel').textContent = `${dagText(senaste.datum)} · ${passNamn(senaste.tid).toLowerCase()}`;
       $('senasteLista').innerHTML = senaste.matcher.map(match).join('');
     }
+  }
+
+
+  // ---------- Runda för runda (byggs ur lottningens ordning) ----------
+  const RUNDOR = [['Sista 128', 5], ['Sista 64', 5], ['Sista 32', 7], ['Sista 16', 7], ['Kvartsfinal', 9], ['Semifinal', 11], ['Final', 13]];
+  const pk = (a, b) => [a, b].map((n) => n.toLowerCase()).sort().join('|');
+  const efternamn = (n) => n.split(' ').slice(1).join(' ') || n;
+  const DAGKORT = ['sön', 'mån', 'tis', 'ons', 'tor', 'fre', 'lör'];
+  const kortDag = (d) => `${DAGKORT[tidpunkt(d, '12:00').getDay()]} ${d}`;
+
+  function bygg() {
+    const index = new Map();
+    for (const p of D.pass) for (const m of p.matcher) index.set(pk(m[0], m[3]), [m, p]);
+    const nod = (a, b, ledA, ledB) => {
+      const n = { a, b, ledA, ledB, x: null, y: null, p: null };
+      const hit = a && b && index.get(pk(a, b));
+      if (hit) {
+        const [m, p] = hit, rak = m[0].toLowerCase() === a.toLowerCase();
+        n.p = p; n.x = rak ? m[1] : m[2]; n.y = rak ? m[2] : m[1];
+        n.sa = rak ? m[4] : m[5]; n.sb = rak ? m[5] : m[4];
+      }
+      if (n.x != null) n.vinnare = n.x > n.y ? a : b;
+      return n;
+    };
+    const lager = [D.lottning.map(([a, b]) => nod(a, b))];
+    while (lager.at(-1).length > 1) {
+      const f = lager.at(-1), ny = [];
+      for (let j = 0; j < f.length; j += 2) {
+        const led = (k) => (k.a && k.b ? `${efternamn(k.a)} / ${efternamn(k.b)}` : 'Ej avgjord');
+        ny.push(nod(f[j].vinnare ?? null, f[j + 1].vinnare ?? null, led(f[j]), led(f[j + 1])));
+      }
+      lager.push(ny);
+    }
+    return lager;
+  }
+
+  function rad(namnet, led, poang, snittet, vann, forlorade) {
+    if (!namnet) return `<div class="rad ok"><span class="led">${esc(led)}</span><b></b></div>`;
+    return `<div class="rad ${vann ? 'vann' : ''} ${forlorade ? 'forl' : ''}"><span>${namn(namnet)}${snittet ? `<small>${snitt(snittet)}</small>` : ''}</span><b>${poang ?? ''}</b></div>`;
+  }
+  function kortet(n) {
+    const klar = n.vinnare != null;
+    const info = klar ? (n.p ? `Klar · ${kortDag(n.p.datum)}` : 'Klar')
+      : n.p ? `${kortDag(n.p.datum)} · ${n.p.tid}` : n.a && n.b ? 'Tid ej satt' : '';
+    const skr = klar && ((n.vinnare === n.b && D.seed[n.a] && (!D.seed[n.b] || D.seed[n.b] > D.seed[n.a])) ||
+      (n.vinnare === n.a && D.seed[n.b] && (!D.seed[n.a] || D.seed[n.a] > D.seed[n.b])));
+    const idagKlass = n.p && n.p.datum === idag && !klar ? 'nu' : '';
+    return `<div class="mk ${idagKlass}">
+      ${rad(n.a, n.ledA, n.x, n.sa, klar && n.vinnare === n.a, klar && n.vinnare !== n.a)}
+      ${rad(n.b, n.ledB, n.y, n.sb, klar && n.vinnare === n.b, klar && n.vinnare !== n.b)}
+      <div class="info">${info}${skr ? '<span class="skrall">skräll</span>' : ''}</div>
+    </div>`;
+  }
+
+  let aktiv = 0;
+  function rundor() {
+    const lager = bygg();
+    const klara = lager.map((l) => l.filter((n) => n.vinnare != null).length);
+    const start = Math.max(0, lager.findIndex((l, i) => klara[i] < l.length));
+    $('flikar').innerHTML = RUNDOR.map(([t], i) => `<button type="button" role="tab" id="flik${i}" aria-controls="panel${i}" data-i="${i}">${t}<span>${klara[i]}/${lager[i].length}</span></button>`).join('');
+    $('karusell').innerHTML = lager.map((l, i) => {
+      const grupp = i < 4 ? l.length / 4 : 0;
+      let html = '';
+      l.forEach((n, j) => {
+        if (grupp && j % grupp === 0) html += `${j ? '</div>' : ''}<h3 class="fjardedel">Fjärdedel ${j / grupp + 1}</h3><div class="mgrid">`;
+        if (!grupp && j === 0) html += '<div class="mgrid">';
+        html += kortet(n);
+      });
+      return `<div class="panel" id="panel${i}" role="tabpanel" aria-labelledby="flik${i}"><div class="inner">
+        <p class="muted liten">${RUNDOR[i][0]} · bäst av ${RUNDOR[i][1]} set · ${klara[i]} av ${l.length} klara</p>${html}</div></div></div>`;
+    }).join('');
+    const k = $('karusell');
+    const panels = [...k.children];
+    const satt = (i, flytta) => {
+      aktiv = i;
+      document.querySelectorAll('#flikar button').forEach((b, j) => b.setAttribute('aria-selected', j === i));
+      $(`flik${i}`).scrollIntoView({ block: 'nearest', inline: 'center' });
+      k.style.height = panels[i].offsetHeight + 'px';
+      if (flytta) k.scrollTo({ left: i * k.clientWidth, behavior: flytta === 'mjukt' ? 'smooth' : 'auto' });
+    };
+    $('flikar').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) satt(+b.dataset.i, 'mjukt'); });
+    $('flikar').addEventListener('keydown', (e) => {
+      const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return;
+      const i = Math.min(panels.length - 1, Math.max(0, aktiv + d)); satt(i, 'mjukt'); $(`flik${i}`).focus();
+    });
+    let t;
+    k.addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(() => { const i = Math.round(k.scrollLeft / k.clientWidth); if (i !== aktiv) satt(i); }, 80); }, { passive: true });
+    addEventListener('resize', () => satt(aktiv, 'direkt'));
+    satt(start, 'direkt');
   }
 
   const FILTER = [['alla', 'Alla'], ['spelade', 'Resultat'], ['kvar', 'Kvar'], ['skrall', 'Skrällar']];
@@ -83,7 +172,7 @@
     D = data;
     hero(); chips(); dagar();
     $('steg').innerHTML = D.framat.map(([a, b, c]) => `<div><b>${esc(a)}</b><span>${esc(b)}<br>${esc(c)}</span></div>`).join('');
-    $('rond2').innerHTML = D.rond2_klara.map(([a, b]) => match([a, null, null, b])).join('');
+    rundor();
     $('fot').textContent = `Uppdaterad ${D.uppdaterad} · Källor: ${D.kallor} · (siffra) = seedning, snitt = 3-pilssnitt · Bankeryd Dart Club`;
   }).catch(() => { $('nastaTitel').textContent = 'Kunde inte läsa data.json'; });
 }

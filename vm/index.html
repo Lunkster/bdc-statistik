@@ -7,7 +7,7 @@
   <title>Dart-VM 2026/27 – BDC</title>
   <link rel="icon" href="../ikon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-  <link rel="stylesheet" href="vm.css?v=1.1.0">
+  <link rel="stylesheet" href="vm.css?v=1.2.0">
 </head>
 <body>
   <header class="topp">
@@ -35,27 +35,33 @@
     </div>
   </section>
 
-  <div class="filter">
-    <div class="inner">
-      <input id="sok" type="search" placeholder="Sök spelare, t.ex. Littler" aria-label="Sök spelare">
-      <div class="chips" id="chips"></div>
+  <section class="rundor" aria-label="Runda för runda">
+    <div class="flikar" id="flikar" role="tablist"></div>
+    <div class="ram" id="ram">
+      <div class="karusell" id="karusell"></div>
     </div>
-  </div>
+  </section>
 
-  <main class="inner" id="dagar"></main>
+  <section class="schema">
+    <div class="inner"><h2 class="sektion">Spelschema per dag</h2></div>
+    <div class="filter">
+      <div class="inner">
+        <input id="sok" type="search" placeholder="Sök spelare, t.ex. Littler" aria-label="Sök spelare">
+        <div class="chips" id="chips"></div>
+      </div>
+    </div>
+    <main class="inner" id="dagar"></main>
+  </section>
 
   <section class="framat">
     <div class="inner">
       <h2>Resten av turneringen</h2>
       <div class="steg" id="steg"></div>
-      <h3>Klara matcher i rond 2</h3>
-      <div class="kort" id="rond2"></div>
-      <p class="muted liten">Rond 2 spelas 2026-12-20 – 2026-12-23. Exakt pass meddelas av PDC dag för dag.</p>
     </div>
   </section>
 
   <footer class="foot" id="fot">Bankeryd Dart Club</footer>
 
-  <script src="vm.js?v=1.1.0"></script>
+  <script src="vm.js?v=1.2.0"></script>
 </body>
 </html>

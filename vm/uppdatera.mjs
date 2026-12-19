@@ -125,10 +125,6 @@ export function slaIhop(data, tolkat) {
   }
   for (const [n, s] of Object.entries(tolkat.seed)) if (data.seed[n] == null) { data.seed[n] = s; andrat++; }
   data.pass.sort((a, b) => (a.datum + a.tid).localeCompare(b.datum + b.tid));
-  // klara rond 2-matcher som nu har fått ett pass tas bort ur listan
-  const fore = data.rond2_klara.length;
-  data.rond2_klara = data.rond2_klara.filter(([a, b]) => !allaMatcher.has(parNyckel(a, b)));
-  andrat += fore - data.rond2_klara.length;
   return andrat;
 }
 
