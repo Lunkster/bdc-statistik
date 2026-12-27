@@ -1,5 +1,11 @@
 [
  {
+  "datum": "2026-12-27",
+  "punkter": [
+   "Liveläget: skärmsläckaren går inte igång så länge du följer en pågående tävling, varken på datorn eller i mobilen. När tävlingen är slut eller du lämnar sidan fungerar den som vanligt igen (v0.12.9)"
+  ]
+ },
+ {
   "datum": "2026-12-18",
   "punkter": [
    "Nytt rekord på spelarsidan: Bästa legsnitt, det högsta 3-pilssnittet i ett vunnet leg. På söndagarnas handikapp (301–421) är det inte alltid samma leg som det med minst pilar. Bästa leg visar nu också legsnittet inom parentes, som på rekordsidan (v0.12.8)",

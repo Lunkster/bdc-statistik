@@ -531,7 +531,18 @@ await page.screenshot({ path: '/tmp/bdc-7-turnering-dator.png', fullPage: true }
 
 // 7. Liveläge (v0.12.0): pågående tävling direkt från n01, allt på en HD-skärm utan att sidan rullar
 await page.setViewportSize({ width: 1920, height: 1080 });
+// Skärmen hålls tänd (v0.12.9): attrapp för navigator.wakeLock som räknar låsen
+const vakenAttrapp = () => {
+  window.__las = [];
+  Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request: async () => {
+    const l = { released: false, release: async () => { l.released = true; } }; window.__las.push(l); return l; } } });
+};
+const tanda = () => page.evaluate(() => window.__las.filter((l) => !l.released).length);
+await page.addInitScript(vakenAttrapp); await page.evaluate(vakenAttrapp);
 await page.goto(B + '#/live'); await page.waitForSelector('.lv-tavla');
+await page.waitForFunction(() => window.__las.filter((l) => !l.released).length === 1, null, { timeout: 8000 }).catch(() => fel.push('live: skärmen hålls inte tänd'));
+await page.evaluate(() => { window.__las[0].released = true; });   // som när webbläsaren släpper låset
+await page.waitForFunction(() => window.__las.length === 2 && !window.__las[1].released, null, { timeout: 12000 }).catch(() => fel.push('live: skärmlåset tas inte om när det släppts'));
 if (!page.url().endsWith('#/live')) fel.push('live: en pågående tävling ska öppnas direkt');
 if (!(await page.locator('a[data-route="live"]').getAttribute('class')).includes('aktiv')) fel.push('live: fliken ska vara markerad');
 if ((await page.locator('#lv-titel').textContent()) !== 'Torsdagscup omg 10') fel.push('live: rubrik ' + await page.locator('#lv-titel').innerText());
@@ -604,6 +615,7 @@ await page.click('.lv-stang');
 // Pausar i bakgrunden och slutar hämta när man lämnar sidan
 await page.click('.lv-avsluta'); await page.waitForSelector('.valkommen');
 if (!(await page.locator('.topbar').isVisible())) fel.push('live: menyn kommer inte tillbaka efter ✕');
+if (await tanda()) fel.push('live: skärmen hålls tänd efter att man lämnat sidan');
 const efter = n01anrop.length; await page.waitForTimeout(6500);
 if (n01anrop.length !== efter) fel.push('live: hämtar vidare efter att man lämnat sidan');
 if (await page.evaluate(() => document.body.classList.contains('live'))) fel.push('live: klassen live ligger kvar');
@@ -669,6 +681,8 @@ const tab = L.turnering.t_table; L.turnering.t_table = L.t_table_klar; L.turneri
 Object.values(L.matcher).forEach((m) => { m.endMatch = 1; m.updateTime = Date.now() - 3_600_000; });
 await page.goto(B + '#/'); await page.waitForSelector('.valkommen');
 await page.goto(B + '#/live/' + L.tdid); await page.waitForSelector('.lv-prispall', { timeout: 12000 }).catch(() => fel.push('live: prispallen saknas'));
+await page.waitForTimeout(500);
+if (await tanda()) fel.push('live: skärmen ska inte hållas tänd när tävlingen är slut');
 const pall = { etta: await page.locator('.lv-plats.forsta .lv-pall-namn').allInnerTexts(), tvaa: await page.locator('.lv-plats.andra .lv-pall-namn').allInnerTexts(),
   trea: await page.locator('.lv-plats.tredje .lv-pall-namn').allInnerTexts() };
 const namnFor = (tp) => L.turnering.entry_list.find((e) => e.tpid === tp)?.name;

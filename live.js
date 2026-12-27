@@ -6,9 +6,9 @@
 // Hämtning (snålt mot n01): matchlistan var 5:e sekund (ett lätt anrop med updateTime per match),
 // pågående leg med match/live (litet svar när inget ändrats), de sparade legen med match/get när ett leg blivit klart, tävlingen (grupper, träd) när en match blir klar eller en
 // gång i minuten. Pausar när fliken inte syns; vid fel glesas hämtningen ut till som mest 1 minut.
-import { apiAlla, esc, fmt, spelarlank, datumTid } from './lib.js?v=0.12.8';
-import { grupper, slutspel, matchrad, fasFor } from './tavling.js?v=0.12.8';
-import { rakna, statistikHtml, legsHtml, protokollSida, koppla } from './protokoll.js?v=0.12.8';
+import { apiAlla, esc, fmt, spelarlank, datumTid } from './lib.js?v=0.12.9';
+import { grupper, slutspel, matchrad, fasFor } from './tavling.js?v=0.12.9';
+import { rakna, statistikHtml, legsHtml, protokollSida, koppla } from './protokoll.js?v=0.12.9';
 
 const N01 = 'https://api.n01darts.com/api/v1';
 export const INTERVALL = 5000;
@@ -401,6 +401,19 @@ export async function visaLive(app, tdidArg, { publik = false } = {}) {
     if (e.key === 'Enter' && e.target.classList?.contains('lv-tavla')) { S.oppen = e.target.dataset.mid; ritaModal(); }
   }, { signal });
 
+  // ---------- håll skärmen tänd (v0.12.9, önskemål Henrik 2026-12-27) ----------
+  // Screen Wake Lock: skärmsläckaren går inte igång så länge en pågående tävling visas. Webbläsaren släpper låset
+  // när fliken döljs, så hämtslingan begär ett nytt vid varje varv om det saknas. Saknas stöd, eller säger
+  // webbläsaren nej (t.ex. energisparläge), fungerar sidan som förut.
+  let vakenlas = null;
+  const slappSkarmen = () => { vakenlas?.release().catch(() => {}); vakenlas = null; };
+  async function hallTand() {
+    if (!navigator.wakeLock || document.hidden || (vakenlas && !vakenlas.released)) return;
+    try { vakenlas = await navigator.wakeLock.request('screen'); } catch { return; }
+    if (!aktuell()) slappSkarmen();   // hann lämna sidan under tiden
+  }
+  addEventListener('hashchange', slappSkarmen, { once: true });
+
   // ---------- hämtslingan ----------
   async function tick() {
     const ny = await n01lista(`match/list?tdid=${encodeURIComponent(tdid)}&fields=${MATCHFALT}`);
@@ -458,7 +471,8 @@ export async function visaLive(app, tdidArg, { publik = false } = {}) {
         if (!aktuell()) return;
         status();
         // avslutad: ingen mer hämtning när inget pågår och ingen nyss avslutad match står kvar
-        if (S.t?.status === 40 && !S.fel && ![...S.lista.values()].some((m) => m.endMatch !== 1 || nyssKlar(m))) return;
+        if (S.t?.status === 40 && !S.fel && ![...S.lista.values()].some((m) => m.endMatch !== 1 || nyssKlar(m))) return slappSkarmen();
+        hallTand();
       }
       await vanta(S.intervall);
     }

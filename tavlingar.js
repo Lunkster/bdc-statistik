@@ -1,5 +1,5 @@
 // Tävlingslistan: alla tävlingar, nyast först, filter på serie
-import { api, esc } from './lib.js?v=0.12.8';
+import { api, esc } from './lib.js?v=0.12.9';
 
 let valdSerie = '';
 
